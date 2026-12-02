@@ -45,7 +45,20 @@ def dimension(doc, rule, tol):
     a, b = entity.dxf.defpoint2, entity.dxf.defpoint3
     error = min(
         max(a.distance(p), b.distance(q)) for p, q in (anchors, anchors[::-1]))
-    display = rule.get('display', {})
+    return dimension_display(entity, expected, tol, rule.get('display', {}),
+                             {'anchor_error': error}, error <= tol)
+
+
+def dimension_display(entity,
+                      expected,
+                      tol,
+                      display,
+                      evidence,
+                      geometry_ok,
+                      *,
+                      angular=False,
+                      graphics=None):
+    """Reconcile saved text, measurement, linear scale and already-checked geometry."""
     if not isinstance(display, dict) or set(display) - {
             'scale', 'tolerance', 'decimal', 'decimals', 'prefix', 'suffix'
     }:
@@ -62,25 +75,28 @@ def dimension(doc, rule, tol):
     if 'decimals' in display and (type(decimals) is not int
                                   or not 0 <= decimals <= 16):
         raise ValueError("decimals must be an integer from 0 to 16")
+    if angular and scale != 1:
+        raise ValueError("An angular display must use scale 1")
     measured = entity.get_measurement()
-    factor = entity.override().get('dimlfac', 1.)
-    detail = dict(measurement=measured,
+    factor = 1 if angular else entity.override().get('dimlfac', 1.)
+    detail = dict(evidence,
+                  measurement=measured,
                   expected=expected,
-                  anchor_error=error,
                   text_override=entity.dxf.get('text', ''),
                   expected_display=expected * scale,
                   effective_scale=factor,
                   expected_scale=scale,
                   display_tolerance=dt)
-    # Fetch saved block content without re-rendering the entity.
+    if graphics is None:
+        graphics = entity.virtual_entities()
     texts = [
         e.plain_text() if e.dxftype() == 'MTEXT' else e.dxf.text
-        for e in entity.virtual_entities() if e.dxftype() in ('TEXT', 'MTEXT')
+        for e in graphics if e.dxftype() in ('TEXT', 'MTEXT')
     ]
     detail['stored_text'] = texts
-    if abs(measured -
-           expected) > tol or error > tol or detail['text_override'] not in (
-               '', '<>'):
+    if not geometry_ok or abs(
+            measured -
+            expected) > tol or detail['text_override'] not in ('', '<>'):
         return 'FAIL', detail
     if factor < 0:
         return 'NOT_TESTED', {

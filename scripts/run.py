@@ -11,7 +11,7 @@ import sys
 import tempfile
 import time
 
-VERSION = '3.2-rc1'
+VERSION = '3.2-rc2'
 STRUCTURE_FIELDS = {
     'geometry_tolerance', 'insunits', 'required_layers', 'editable_layers',
     'layer_rules', 'bylayer_layers'

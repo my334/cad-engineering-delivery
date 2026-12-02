@@ -1,6 +1,6 @@
 # cad-engineering-delivery
 
-CAD 工程绘图与交付核验的 Agent Skill（版本 3.2 RC1）。
+CAD 工程绘图与交付核验的 Agent Skill（版本 3.2 RC2）。
 
 用于明确要求独立需求基线和交付证据的工程制图与审图：绘制可编辑 DXF，按原始要求逐项核对孔位孔径、填充边界、投影角度、标注与跨视图特征，定位超差和漏验。
 
@@ -14,7 +14,7 @@ CAD 工程绘图与交付核验的 Agent Skill（版本 3.2 RC1）。
 
 ## 运行依赖
 
-- Python 3，`ezdxf`（3.2 RC1 按 ezdxf 1.4.5 验证）
+- Python 3，`ezdxf`（3.2 RC2 按 ezdxf 1.4.5 验证）
 - 可选后端：CadQuery、OpenSCAD、桌面 CAD（按任务需要，见 `references/`）
 
 ## 测试

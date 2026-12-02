@@ -28,3 +28,19 @@ assets/engineering-example 包含一份带三个不等间距孔的演示订单�
 front、plan 的角度规则也会扫描同一原生视图线端点上与水平线构成的三点角标注。即使只绑定了说明文字，发现同位置的原生标注与锐角不符也会失败。孤立文字、其他视图布局、两直线角标及块内角标仍须单列复核。
 
 新结构化订单可免去重复录入。用脚本 prepare_order.py 分别加 --emit baseline 和 --emit bindings 生成冻结前草稿与绑定模板；两次均指定 --source、--output，适用时加 --document 和 --structure。示例命令见 commands.txt。根据客户原件复核基线并独立记录摘要后再交付；空的实体句柄必须从最终 DXF 绑定，按专用图层全查的规则不需手填句柄。生成草稿不代表任何人已批准设计。
+
+## 原生半径和三点角度标注
+
+绘制已知的模型空间 XY 圆弧或圆时，可调用 `native_dimensions.add_radial_dimension(layout, feature, attachment, tolerance=...)`。它根据实际圆弧中心和指定落点生成对象，验证落点在实际弧段内。角度用 `native_dimensions.add_directed_angle(layout, base, vertex, first, second)`，明确两条射线的逆时针顺序，避免主角、反角互换。可用样式覆盖声明线性显示换算、角度格式和绘图尺寸。
+
+- `radius-dimension` 包含 `handle`、`feature_handle`、独立预期圆心 `center` 和模型单位半径 `radius`。核对原生 DIMENSION、目标 CIRCLE/ARC、实际半径、弧段内的定义点、保存的箭头落点和显示文字。显示采用与线性标注相同的 `display` 字段，默认前缀为 R。如毫米模型显示米，使用 `{"scale":0.001}` 并给出需要的显示容差。
+- `angular-dimension` 包含 `handle`、独立顶点 `vertex`、按逆时针顺序给定的 `ray_points`、`degrees` 和 `tolerance_deg`。从成品读原生三点角，核对定义射线、已保存的角弧和箭头、显示数值。默认后缀为度符号，`display` 换算倍率固定为 1。
+- 两类规则目前读取原生模型空间 XY 对象及默认实心箭头块。专用、自定义箭头或缺失的显示几何保留待复核。普通文字、错误的原生子类型或隐藏标注会失败。验收要求及弧段依据从原始资料登记。要求标注随原 DWG 几何自动更新时，在目标 AutoCAD 里验证实际关联；单个可编辑 DIMENSION 与关联状态是不同的检查项。
+
+原生 Windows DWG 可参考 Autodesk ActiveX `AddDimRadial`、`AddDim3PointAngular`。要求随几何变化而更新时，核对对象级关联和 `DIMASSOC`，再在目标 CAD 的副本中改动几何、保存和重开。转换所得 DXF 的几何证据只覆盖实际转出的对象。
+
+参考
+- Autodesk ActiveX 半径标注 https://help.autodesk.com/cloudhelp/2020/ENU/AutoCAD-ActiveX-Reference/files/GUID-4DAA2BF5-9658-477E-8A1B-1D27831BA2E5.htm
+- Autodesk ActiveX 三点角标注 https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-ActiveX-Reference/files/GUID-1EF38BC6-8057-4F4A-95BC-0624544A248F.htm
+- Autodesk DIMASSOC https://help.autodesk.com/cloudhelp/2025/ENU/AutoCAD-LT/files/GUID-D77085A3-6E4C-4C18-AD70-21F54ED72492.htm
+- ezdxf 半径标注和角度示例 https://ezdxf.readthedocs.io/en/stable/tutorials/radius_dimension.html 与 https://github.com/mozman/ezdxf/blob/master/examples/render/dimension_angular.py

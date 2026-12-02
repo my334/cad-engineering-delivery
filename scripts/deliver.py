@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import sys
 
-from run import decode_json, read_config, publish, verify_file, STRUCTURE_FIELDS
+from run import VERSION, decode_json, read_config, publish, verify_file, STRUCTURE_FIELDS
 from service_job import validate
 
 
@@ -235,7 +235,7 @@ def main():
     args = parser.parse_args()
     report = {
         "version":
-        "3.2-rc1",
+        VERSION,
         "status":
         "BLOCKED",
         "engineering_release":

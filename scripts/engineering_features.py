@@ -3,6 +3,7 @@ import math
 import re
 from ezdxf.math import Vec2
 from features import number, point, selected
+from native_dimensions import RULES as NATIVE_DIMENSION_RULES
 
 
 def visible(doc, entity):
@@ -271,7 +272,8 @@ def angle_evidence(doc, rule, tol):
 
 
 RULES = {
-    "circle-pattern": (hole_group, {"layer", "centers", "diameter"}),
+    **NATIVE_DIMENSION_RULES, "circle-pattern":
+    (hole_group, {"layer", "centers", "diameter"}),
     "hatch-boundary": (hatch_polygon, {"layer", "vertices", "pattern"}),
     "projection-angle": (angle_evidence, {
         "front_handle", "plan_handle", "mode", "degrees", "tolerance_deg",
