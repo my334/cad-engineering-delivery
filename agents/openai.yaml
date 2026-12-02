@@ -1,0 +1,13 @@
+interface:
+  display_name: CAD 工程交付复核
+  short_description: 按独立需求基线绘制、核对和交付可编辑工程 DXF 图纸与逐项证据
+  default_prompt: 使用 $cad-engineering-delivery，按原始要求检查最终图纸，列明逐项证据与阻塞项。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

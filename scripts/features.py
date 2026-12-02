@@ -1,0 +1,243 @@
+"""Measure explicitly contracted, model-space features in a saved DXF."""
+import math
+import re
+from ezdxf.math import Vec3
+from geometry import segment_check
+
+
+def number(value, name):
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError(f"{name} must be a finite number")
+    return value
+
+
+def point(value):
+    if not isinstance(value, (list, tuple)) or len(value) not in (2, 3):
+        raise ValueError("point must have two or three coordinates")
+    return Vec3([number(v, "coordinate") for v in value])
+
+
+def selected(doc, handle, kind):
+    if not isinstance(handle, str) or not handle:
+        raise ValueError("missing entity handle")
+    entity = doc.entitydb.get(handle.upper())
+    if entity is None or not entity.is_alive or entity.dxftype(
+    ) != kind or entity.dxf.owner != doc.modelspace().layout_key:
+        return None
+    return entity
+
+
+def dimension(doc, rule, tol):
+    entity = selected(doc, rule['handle'], 'DIMENSION')
+    if entity is None:
+        return 'FAIL', {
+            'reason': 'Required native modelspace DIMENSION missing'
+        }
+    if entity.dimtype not in (0, 1):
+        return 'NOT_TESTED', {
+            'reason': 'Only linear/aligned dimensions are supported'
+        }
+    expected = number(rule['measurement'], 'measurement')
+    anchors = [point(v) for v in rule['anchors']]
+    if expected < 0 or len(anchors) != 2:
+        raise ValueError(
+            "Expected nonnegative measurement and two definition points")
+    a, b = entity.dxf.defpoint2, entity.dxf.defpoint3
+    error = min(
+        max(a.distance(p), b.distance(q)) for p, q in (anchors, anchors[::-1]))
+    display = rule.get('display', {})
+    if not isinstance(display, dict) or set(display) - {
+            'scale', 'tolerance', 'decimal', 'decimals', 'prefix', 'suffix'
+    }:
+        raise ValueError("invalid display specification")
+    scale = number(display.get('scale', 1), 'display scale')
+    dt = number(display.get('tolerance', tol * scale), 'display tolerance')
+    decimal = display.get('decimal', '.')
+    prefix = display.get('prefix', '')
+    suffix = display.get('suffix', '')
+    if scale <= 0 or dt < 0 or decimal not in ('.', ',') or not all(
+            isinstance(s, str) for s in (prefix, suffix)):
+        raise ValueError("invalid display scale, tolerance or text format")
+    decimals = display.get('decimals')
+    if 'decimals' in display and (type(decimals) is not int
+                                  or not 0 <= decimals <= 16):
+        raise ValueError("decimals must be an integer from 0 to 16")
+    measured = entity.get_measurement()
+    factor = entity.override().get('dimlfac', 1.)
+    detail = dict(measurement=measured,
+                  expected=expected,
+                  anchor_error=error,
+                  text_override=entity.dxf.get('text', ''),
+                  expected_display=expected * scale,
+                  effective_scale=factor,
+                  expected_scale=scale,
+                  display_tolerance=dt)
+    # Fetch saved block content without re-rendering the entity.
+    texts = [
+        e.plain_text() if e.dxftype() == 'MTEXT' else e.dxf.text
+        for e in entity.virtual_entities() if e.dxftype() in ('TEXT', 'MTEXT')
+    ]
+    detail['stored_text'] = texts
+    if abs(measured -
+           expected) > tol or error > tol or detail['text_override'] not in (
+               '', '<>'):
+        return 'FAIL', detail
+    if factor < 0:
+        return 'NOT_TESTED', {
+            **detail, 'reason':
+            'Negative DIMLFAC has layout-specific semantics'
+        }
+    if not math.isclose(factor, scale, rel_tol=1e-10, abs_tol=0):
+        return 'FAIL', {
+            **detail, 'reason':
+            'Display scale differs from the contracted conversion'
+        }
+    if len(texts) != 1:
+        return 'NOT_TESTED', {
+            **detail, 'reason': 'Expected one saved primary dimension label'
+        }
+    label = texts[0].strip()
+    if not (label.startswith(prefix) and label.endswith(suffix)):
+        return 'FAIL', {
+            **detail, 'reason': 'Required prefix or suffix missing'
+        }
+    end = len(label) - len(suffix)
+    token = label[len(prefix):end]
+    sep = re.escape(decimal)
+    if not re.fullmatch(
+            r'[+-]?(?:[0-9]+(?:' + sep + r'[0-9]*)?|' + sep + r'[0-9]+)',
+            token):
+        return 'NOT_TESTED', {
+            **detail, 'reason':
+            'Non-decimal, stacked or unsupported dimension text'
+        }
+    observed_decimals = len(token.partition(decimal)[2])
+    if decimals is not None and observed_decimals != decimals:
+        return 'FAIL', {
+            **detail, 'displayed_decimals': observed_decimals,
+            'expected_decimals': decimals
+        }
+    value = float(token.replace(decimal, '.'))
+    detail['displayed'] = value
+    return ('PASS' if abs(value - expected * scale) <= dt +
+            math.ulp(expected * scale) else 'FAIL'), detail
+
+
+def shared_span(doc, rule, tol):
+    """Distance between two parallel, overlapping LINEs in each drawing view."""
+    target = number(rule['measurement'], 'measurement')
+    views = rule['views']
+    if target <= 0 or not isinstance(views, list) or len(views) < 2:
+        raise ValueError(
+            "A positive target and at least two views are required")
+    readings = []
+    names = set()
+    used = set()
+    for v in views:
+        if set(v) != {"name", "handles"}:
+            raise ValueError("Unknown or missing view fields")
+        name = v['name']
+        handles = v['handles']
+        if not isinstance(
+                name,
+                str) or not name.strip() or name in names or not isinstance(
+                    handles, list) or len(handles) != 2:
+            raise ValueError(
+                "Each view requires a unique name and two LINE handles")
+        names.add(name)
+        pair = [selected(doc, h, 'LINE') for h in handles]
+        ids = {h.upper() for h in handles}
+        if len(ids) != 2 or ids & used:
+            raise ValueError("Each view requires distinct entities")
+        used.update(ids)
+        if any(e is None for e in pair):
+            return 'FAIL', {
+                'view': name,
+                'reason': 'Missing boundary LINE',
+                'handles': handles
+            }
+        (p, q), (a, b) = [(e.dxf.start, e.dxf.end) for e in pair]
+        if min(p.distance(q), a.distance(b)) <= tol:
+            return 'FAIL', {'view': name, 'reason': 'Degenerate edge'}
+        if max(v.z for v in (a, b, p, q)) - min(v.z
+                                                for v in (a, b, p, q)) > tol:
+            return 'NOT_TESTED', {
+                'view': name,
+                'reason': 'Requires a common XY view plane'
+            }
+        u = (q - p).normalize()
+        lo, hi = sorted([(a - p).dot(u), (b - p).dot(u)])
+        overlap = min(p.distance(q), hi) - max(0., lo)
+        parallel_error = (b - a).cross(u).magnitude
+        width = (a - p).cross(u).magnitude
+        ok = parallel_error <= tol and overlap > tol and abs(width -
+                                                             target) <= tol
+        readings.append(
+            dict(view=name,
+                 handles=handles,
+                 width=width,
+                 parallel_error=parallel_error,
+                 projected_overlap=overlap,
+                 within_tolerance=ok))
+    spread = max(x['width'] for x in readings) - min(x['width']
+                                                     for x in readings)
+    return ('PASS' if all(x['within_tolerance'] for x in readings)
+            and spread <= tol else 'FAIL'), dict(expected=target,
+                                                 view_spread=spread,
+                                                 views=readings)
+
+
+def view_edge(doc, rule, tol):
+    """Positive required native straight-edge coverage in a registered model-space XY view."""
+    origin = point(rule['origin'])
+    axis = point(rule['x_axis'])
+    if abs(axis.z) > 1e-9 or abs(axis.magnitude - 1) > 1e-9:
+        raise ValueError("x_axis must be a unit vector in the XY plane")
+    handedness = rule.get('handedness', 1)
+    if type(handedness) is not int or handedness not in (-1, 1):
+        raise ValueError("handedness must be +1 or -1")
+    perpendicular = Vec3(-axis.y, axis.x, 0) * handedness
+
+    def transform(coords):
+        if len(coords) != 2:
+            raise ValueError("Expected two view-local coordinates")
+        v = point(coords)
+        return origin + axis * v.x + perpendicular * v.y
+
+    a, b = transform(rule['a']), transform(rule['b'])
+    if a.distance(b) <= 2 * tol: raise ValueError("Degenerate view edge")
+    layers = rule['layers']
+    if not isinstance(layers, list) or not layers or not all(
+            isinstance(s, str) and s.strip() for s in layers):
+        raise ValueError("At least one named drawing layer is required")
+    presence = rule.get('presence', 'required')
+    if presence not in ('required', 'absent'):
+        raise ValueError("presence must be required or absent")
+    names = {s.casefold() for s in layers}
+    missing = names - {layer.dxf.name.casefold() for layer in doc.layers}
+    if missing: return 'FAIL', {'missing_layers': sorted(missing)}
+    lines = []
+    unsupported = set()
+    for e in doc.modelspace():
+        if e.dxf.layer.casefold() not in names: continue
+        if e.dxftype() == 'LINE': lines.append(e)
+        elif e.dxftype() == 'LWPOLYLINE':
+            lines.extend(s for s in e.virtual_entities()
+                         if s.dxftype() == 'LINE')
+        elif e.dxftype() in ('INSERT', 'POLYLINE', 'SPLINE', 'XLINE', 'RAY'):
+            unsupported.add(e.dxftype())
+    detail = segment_check(lines, a, b, tol, 'continuous')
+    if presence == 'absent':
+        if detail['pieces']:
+            return 'FAIL', {
+                **detail, 'reason':
+                'Unexpected collinear material on excluded interval'
+            }
+        if unsupported:
+            return 'NOT_TESTED', {'unsupported_on_layers': sorted(unsupported)}
+        return 'PASS', {'pieces': 0, 'expected': 'absent'}
+    if not detail['pass'] and unsupported:
+        return 'NOT_TESTED', {
+            **detail, 'unsupported_on_layers': sorted(unsupported)
+        }
+    return ('PASS' if detail['pass'] else 'FAIL'), detail

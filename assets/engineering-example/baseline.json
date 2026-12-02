@@ -1,0 +1,78 @@
+{
+  "version": "cad-baseline-1",
+  "source_sha256": "9786f8693f3f28530dd10e024efe1ae2078cfc5ef4a41c8e2bb054fb7a497dae",
+  "document_sha256": "5bc928a8f57bcb1139e19398865543c07d861df2e00f7498a16a88c9f8a3c8da",
+  "structure": {
+    "geometry_tolerance": 1e-05,
+    "insunits": 4,
+    "required_layers": [
+      "FIXTURE_HOLES",
+      "SECTION_HATCH"
+    ],
+    "editable_layers": [
+      "FIXTURE_HOLES",
+      "SECTION_HATCH"
+    ]
+  },
+  "job": {
+    "tolerance": 1e-05,
+    "requirements": [
+      {
+        "id": "H01",
+        "source": "order-r1.txt，第1行：单位、俯视图及分号前的定位孔组",
+        "checks": [
+          "hole-pattern"
+        ]
+      },
+      {
+        "id": "H02",
+        "source": "order-r1.txt，第1行：单位及分号后的三角填充",
+        "checks": [
+          "triangular-hatch"
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "id": "hole-pattern",
+        "kind": "circle-pattern",
+        "layer": "FIXTURE_HOLES",
+        "centers": [
+          [
+            7,
+            11
+          ],
+          [
+            32,
+            18
+          ],
+          [
+            53,
+            9
+          ]
+        ],
+        "diameter": 6.4
+      },
+      {
+        "id": "triangular-hatch",
+        "kind": "hatch-boundary",
+        "layer": "SECTION_HATCH",
+        "vertices": [
+          [
+            63,
+            5
+          ],
+          [
+            80,
+            5
+          ],
+          [
+            73,
+            17
+          ]
+        ],
+        "pattern": "ANSI31"
+      }
+    ]
+  }
+}

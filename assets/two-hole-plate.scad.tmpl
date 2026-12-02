@@ -1,0 +1,28 @@
+// Millimetres. Origin at the centre of the bottom face.
+length = $length;
+width = $width;
+thickness = $thickness;
+spacing = $spacing;
+hole_diameter = $hole_diameter;
+coupon = false;  // true keeps the left end for a hole-fit test
+$$fn = 120;
+
+module plate() {
+    assert(thickness > 0 && hole_diameter > 0 && width > hole_diameter &&
+           spacing > hole_diameter && length > spacing + hole_diameter,
+           "Check that the two holes are separate and inside the plate");
+    difference() {
+        translate([-length / 2, -width / 2, 0])
+            cube([length, width, thickness]);
+        for (x = [-spacing / 2, spacing / 2])
+            translate([x, 0, -0.01]) cylinder(h = thickness + 0.02, d = hole_diameter);
+    }
+}
+
+if (coupon)
+    intersection() {
+        plate();
+        translate([-length / 2, -width / 2, 0])
+            cube([length / 2, width, thickness]);
+    }
+else plate();

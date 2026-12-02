@@ -1,0 +1,61 @@
+{
+  "format": "cad-order-1",
+  "units": 4,
+  "geometry_tolerance": 1e-05,
+  "requirements": [
+    {
+      "id": "H01",
+      "statement": "夹具俯视图，单位毫米。三个定位孔的中心依次为 (7,11)、(32,18)、(53,9)，每孔直径 6.4。",
+      "locator": "order-r1.txt，第1行：单位、俯视图及分号前的定位孔组",
+      "checks": [
+        {
+          "id": "hole-pattern",
+          "kind": "circle-pattern",
+          "layer": "FIXTURE_HOLES",
+          "centers": [
+            [
+              7,
+              11
+            ],
+            [
+              32,
+              18
+            ],
+            [
+              53,
+              9
+            ]
+          ],
+          "diameter": 6.4
+        }
+      ]
+    },
+    {
+      "id": "H02",
+      "statement": "夹具俯视图，单位毫米。另一区域的 ANSI31 填充以 (63,5)、(80,5)、(73,17) 为顶点，直边组成闭合三角形。",
+      "locator": "order-r1.txt，第1行：单位及分号后的三角填充",
+      "checks": [
+        {
+          "id": "triangular-hatch",
+          "kind": "hatch-boundary",
+          "layer": "SECTION_HATCH",
+          "vertices": [
+            [
+              63,
+              5
+            ],
+            [
+              80,
+              5
+            ],
+            [
+              73,
+              17
+            ]
+          ],
+          "pattern": "ANSI31"
+        }
+      ]
+    }
+  ]
+}

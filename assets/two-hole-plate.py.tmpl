@@ -1,0 +1,41 @@
+"""Editable two-hole plate. Dimensions are millimetres; the origin is the bottom-face centre."""
+import argparse
+from pathlib import Path
+
+import cadquery as cq
+
+length = $length
+width = $width
+thickness = $thickness
+spacing = $spacing
+hole_diameter = $hole_diameter
+
+
+def build(coupon=False):
+    if not (thickness > 0 and 0 < hole_diameter < width and
+            hole_diameter < spacing < length - hole_diameter):
+        raise ValueError("Positive dimensions and two separate holes inside the outline are required")
+    centres = [(-spacing / 2, 0), (spacing / 2, 0)]
+    plate = (cq.Workplane("XY")
+             .box(length, width, thickness, centered=(True, True, False))
+             .faces(">Z").workplane().pushPoints(centres).hole(hole_diameter))
+    if coupon:
+        # Keep the left end and its original walls; the cut plane is midway between holes.
+        left_half = (cq.Workplane("XY")
+                     .box(length / 2, width, thickness, centered=(True, True, False))
+                     .translate((-length / 4, 0, 0)))
+        return plate.intersect(left_half)
+    return plate
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="New .step or .stl file")
+    parser.add_argument("--coupon", action="store_true", help="Export the left end for a hole-fit test")
+    args = parser.parse_args()
+    if args.output.suffix.lower() not in (".step", ".stp", ".stl"):
+        parser.error("Choose .step, .stp or .stl")
+    if args.output.exists():
+        parser.error("Choose a new output path")
+    kind = "STL" if args.output.suffix.lower() == ".stl" else "STEP"
+    cq.exporters.export(build(args.coupon), str(args.output), exportType=kind)

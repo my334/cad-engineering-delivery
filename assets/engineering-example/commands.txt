@@ -1,0 +1,11 @@
+Run in the cad-engineering-delivery directory with Python 3.11+ and ezdxf 1.4.5:
+python scripts/draw_from_order.py --source assets/engineering-example/order.json --output new-example.dxf
+python scripts/deliver.py --source assets/engineering-example/order.json --document assets/engineering-example/design.txt --baseline assets/engineering-example/baseline.json --baseline-sha256 PIN --bindings assets/engineering-example/bindings.json --output new-report.json new-example.dxf
+
+For this reproducible example only, replace PIN with the value in pin.txt.
+On a real project use a digest provided by the independent baseline owner.
+
+Draft a baseline and assignment list without retyping source values:
+python scripts/prepare_order.py --source assets/engineering-example/order.json --document assets/engineering-example/design.txt --emit baseline --output baseline-draft.json
+python scripts/prepare_order.py --source assets/engineering-example/order.json --document assets/engineering-example/design.txt --emit bindings --output bindings-draft.json
+If the project specifies mandatory layers/styles, pass --structure structural-rules.json when drafting the baseline. Keep the approved digest separately after review.
