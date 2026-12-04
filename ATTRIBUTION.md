@@ -4,7 +4,7 @@
 
 ## 上游参考（未复制其源码或文档原文）
 
-- https://github.com/delancy827/cad-skills — MIT，Copyright (c) 2026 Delancy。参考多后端分流、图层和标注规范、L1–L4 证据分层、迭代熔断。原版基线固定于 6051169eb3cd39a6539d823261b8519f718828ed，该提交的 LICENSE 已核实为 MIT。未复制原版大段示例源码；2026-12-02 对基线两个 SKILL.md 与本仓库全部文本做逐行与 40 字符窗口比对，无原文重合。
+- https://github.com/delancy827/cad-skills — MIT，Copyright (c) 2026 Delancy。本项目起步于对该仓库思路的参考，后经 AI 辅助大幅重写为独立实现。参考多后端分流、图层和标注规范、L1–L4 证据分层、迭代熔断。原版基线固定于 6051169eb3cd39a6539d823261b8519f718828ed，该提交的 LICENSE 已核实为 MIT。未复制原版大段示例源码；2026-12-02 对基线两个 SKILL.md 与本仓库全部文本做逐行与 40 字符窗口比对，无原文重合；2026-12-04 复核上游示例脚本与本仓库全部脚本，同样零代码重合。
 - https://github.com/Haruhi764/OmniCAD-Skill — MIT，Copyright (c) 2026 OmniCAD-Skill contributors（2026-12-02 核实）。本仓库仅在 `references/drafting.md` 中以自有文字描述调用其上游命令（`python -m omnicad...`）的工作流并附上游链接，未复制其 SKILL.md 原文（同上比对无重合），未捆绑其 Python 包。
 - https://github.com/tangency-labs/solidcraft — MIT / Apache-2.0 双许可（另有品牌素材许可 LICENSE-BRAND，本仓库未使用其品牌素材；2026-12-02 核实）。本仓库仅引用其 MCP / solidcraft-cli 作为可选本地后端并附上游链接，未复制其代码，未捆绑其二进制。
 
