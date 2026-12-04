@@ -22,6 +22,8 @@ description: 用于明确要求独立需求基线和交付证据的工程制图�
 
 需要 AutoCAD、SolidWorks、SketchUp 或其他外部宿主时，按[可选后端与实测范围](references/backends.md)选交付格式，执行该行的回读动作。无桌面 DXF 可走已验证的 AutoCAD MCP 路径。
 
+从 `cad-order-1` 新建原生 DWG 时，用[订单转 CADPlan](references/native-dwg.md)编译并预演。记录源订单的 INSUNITS 和适用的约束，使用 Windows 宿主重开本次成图，再用独立冻结的基线验收。
+
 | 交付任务 | 执行与完成条件 |
 |---|---|
 | 新二维工程图、限定范围的 DXF 修改、审图 | 用 [二维绘制与原图修改](references/drafting.md) 中的 OmniCAD 流程。核对实际实体、标注及适用的图层、布局。 |
@@ -47,4 +49,4 @@ description: 用于明确要求独立需求基线和交付证据的工程制图�
 
 用户用圆角、槽总长/宽、孔数及分布圆来描述零件时，优先用 [参数化二维特征](references/curved-profiles.md) 按原值建图。把顺时针方向换算到该订单的逆时针约定，给分布圆直径和孔径分别记来源。图上要标槽长/宽和外形时，用 feature-size 从同一特征取挂点。用户给了边距或材料净距，就登记涉及的各个切口。对没有单位、基准、槽长含义或角度依据的要求保留待确认。
 
-交付验证版本为 3.4 RC1。
+交付验证版本为 3.5 RC1。

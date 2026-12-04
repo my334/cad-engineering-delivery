@@ -1,8 +1,12 @@
 # cad-engineering-delivery
 
-CAD 工程绘图与交付核验的 Agent Skill（版本 3.4 RC1）。
+CAD 工程绘图与交付核验的 Agent Skill（版本 3.5 RC1）。
 
 用于明确要求独立需求基线和交付证据的工程制图与审图：绘制可编辑 DXF，按原始要求逐项核对孔位孔径、填充边界、投影角度、标注与跨视图特征，定位超差和漏验。
+
+## 3.5 RC1 更新说明
+
+新增可选的 [AutoCAD 原生 DWG 适配器原型](references/native-dwg.md)。结构化订单可以生成可预演的 CADPlan，保留精确圆弧、投影尺寸、订单单位和逐项约束。Windows AutoCAD 的生成和回读仍待实机验证。
 
 ## 3.4 RC1 更新说明
 
@@ -30,8 +34,10 @@ CAD 工程绘图与交付核验的 Agent Skill（版本 3.4 RC1）。
 
 ## 运行依赖
 
-- Python 3.11+，`ezdxf`（3.4 RC1 按 ezdxf 1.4.5 验证）
+- Python 3.11+，`ezdxf`（离线验证使用 ezdxf 1.4.5）
 - 可选后端：CadQuery、OpenSCAD、桌面 CAD（按任务需要，见 `references/`）
+
+需要从结构化订单新建原生 DWG 时，使用[可选 CADPlan 适配器原型](references/native-dwg.md)。默认命令继续生成 DXF。原型提供离线计划预演、Windows AutoCAD 实测命令和重开成品后的独立验收。
 
 ## 测试
 
