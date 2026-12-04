@@ -97,6 +97,12 @@ class NativeDimensions(unittest.TestCase):
         self.assertEqual(result["status"], "FAIL")
         self.assertIn("sector", result["detail"]["reason"])
 
+    def test_second_saved_arc_outside_sector(self):
+        block = self.doc.blocks[self.angle.dxf.geometry]
+        arc = block.query("ARC").first
+        block.add_arc(arc.dxf.center, arc.dxf.radius, 180, 190)
+        self.assertEqual(self.saved_check(self.angle_rule)["status"], "FAIL")
+
     def test_correct_text_wrong_angular_direction(self):
         a, b = self.angle.dxf.defpoint2, self.angle.dxf.defpoint3
         self.angle.dxf.defpoint2, self.angle.dxf.defpoint3 = b, a

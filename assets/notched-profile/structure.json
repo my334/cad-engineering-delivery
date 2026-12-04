@@ -1,0 +1,70 @@
+{
+  "geometry_tolerance": 0.001,
+  "insunits": 4,
+  "editable_layers": [
+    "PROFILE",
+    "BORES",
+    "DIM_WIDTH",
+    "DIM_HEIGHT",
+    "DIM_STEPX",
+    "DIM_STEPY",
+    "DIM_X1",
+    "DIM_PITCH",
+    "DIM_Y1",
+    "DIM_Y2",
+    "DIM_D1",
+    "DIM_D2"
+  ],
+  "modelspace_inventory": {
+    "PROFILE": {
+      "LWPOLYLINE": 1
+    },
+    "BORES": {
+      "CIRCLE": 2
+    },
+    "DIM_WIDTH": {
+      "DIMENSION": 1
+    },
+    "DIM_HEIGHT": {
+      "DIMENSION": 1
+    },
+    "DIM_STEPX": {
+      "DIMENSION": 1
+    },
+    "DIM_STEPY": {
+      "DIMENSION": 1
+    },
+    "DIM_X1": {
+      "DIMENSION": 1
+    },
+    "DIM_PITCH": {
+      "DIMENSION": 1
+    },
+    "DIM_Y1": {
+      "DIMENSION": 1
+    },
+    "DIM_Y2": {
+      "DIMENSION": 1
+    },
+    "DIM_D1": {
+      "DIMENSION": 1
+    },
+    "DIM_D2": {
+      "DIMENSION": 1
+    }
+  },
+  "plottable_layers": [
+    "PROFILE",
+    "BORES",
+    "DIM_WIDTH",
+    "DIM_HEIGHT",
+    "DIM_STEPX",
+    "DIM_STEPY",
+    "DIM_X1",
+    "DIM_PITCH",
+    "DIM_Y1",
+    "DIM_Y2",
+    "DIM_D1",
+    "DIM_D2"
+  ]
+}

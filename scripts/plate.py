@@ -6,6 +6,9 @@ import math
 from pathlib import Path
 from string import Template
 
+from run import read_config
+from service_job import number
+
 
 @dataclass(frozen=True)
 class Plate:
@@ -17,10 +20,10 @@ class Plate:
 
     @classmethod
     def read(cls, path):
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data, _ = read_config(path)
         if not isinstance(data, dict) or data.pop("units", None) != "mm" or set(data) != set(cls.__annotations__):
             raise ValueError("Specify units=mm and exactly length, width, thickness, spacing, hole_diameter")
-        if any(type(v) not in (int, float) or not math.isfinite(v) or v <= 0 for v in data.values()):
+        if any(number(v, k) <= 0 for k, v in data.items()):
             raise ValueError("All five dimensions must be positive finite numbers")
         plate = cls(**data)
         if (plate.spacing <= plate.hole_diameter or
@@ -73,6 +76,8 @@ def write_source(plate, mode, stream):
 
 def check(p, path, tol):
     import ezdxf
+    if not math.isfinite(tol) or tol <= 0:
+        raise ValueError("Tolerance must be finite and positive")
     doc = ezdxf.readfile(path)
     entities = list(doc.modelspace())
     outlines = [e for e in entities if e.dxftype() == "LWPOLYLINE" and e.dxf.layer == "OUTLINE"]
@@ -113,8 +118,6 @@ def main():
     try:
         p = Plate.read(args.spec)
         if args.mode == "check":
-            if not math.isfinite(args.tolerance) or args.tolerance <= 0:
-                raise ValueError("Tolerance must be finite and positive")
             print(json.dumps(check(p, args.file, args.tolerance), ensure_ascii=False))
         else:
             with args.file.open("x", encoding="utf-8") as stream:

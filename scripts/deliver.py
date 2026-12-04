@@ -3,14 +3,13 @@ import argparse
 import csv
 import hashlib
 import io
-import json
 import math
 from pathlib import Path
 import re
 import sys
 
-from run import VERSION, decode_json, read_config, publish, verify_file, STRUCTURE_FIELDS
-from service_job import validate
+from run import VERSION, decode_json, read_config, publish, verify_file, fresh_output, STRUCTURE_FIELDS
+from service_job import validate, number
 
 
 def require(ok, message):
@@ -47,8 +46,11 @@ def register(data):
 
 def structured_order(raw):
     order = decode_json(raw)
-    exact_keys(order,
-               {"format", "units", "geometry_tolerance", "requirements"},
+    fields = {"format", "units", "geometry_tolerance", "requirements"}
+    if isinstance(order, dict) and "scope" in order:
+        require(order["scope"] == "complete-modelspace", "Unknown source scope")
+        fields.add("scope")
+    exact_keys(order, fields,
                "source order")
     require(order["format"] == "cad-order-1",
             "Unsupported source order format")
@@ -57,7 +59,7 @@ def structured_order(raw):
         "Invalid source units")
     tol = order["geometry_tolerance"]
     require(
-        type(tol) in (int, float) and math.isfinite(tol) and tol > 0,
+        number(tol, "Source tolerance") > 0,
         "Invalid source tolerance")
     require(
         isinstance(order["requirements"], list) and order["requirements"],
@@ -87,18 +89,71 @@ def structured_order(raw):
         for c in r["checks"]:
             require(
                 isinstance(c, dict) and isinstance(c.get("id"), str)
-                and c["id"] not in ids, "Invalid source check ID")
+                and c["id"].strip() and c["id"] not in ids, "Invalid source check ID")
             ids.add(c["id"])
         rows[r["id"]] = r
     return order, rows
 
 
 def source_rows(raw, base):
-    if not raw.lstrip().startswith(b"{"):
+    if not raw.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"{"):
         return register(raw)
-    order, rows = structured_order(raw)
+    return reconcile_order(*structured_order(raw), base)
+
+
+def same_json(left, right):
+    """JSON booleans and numbers are distinct, including in nested point lists."""
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(same_json(v, right[k]) for k, v in left.items())
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(same_json(a, b) for a, b in zip(left, right))
+    return isinstance(left, bool) == isinstance(right, bool) and left == right
+
+
+def inventory_from_order(rows):
+    """Only the complete-modelspace opt-in declares that all model objects are listed."""
+    types = {"rounded-rectangle": "LWPOLYLINE", "straight-slot": "LWPOLYLINE", "bolt-circle": "CIRCLE",
+             "circle-pattern": "CIRCLE", "hatch-boundary": "HATCH",
+             "polyline-outline": "LWPOLYLINE", "linear-size": "DIMENSION", "feature-size": "DIMENSION", "diameter-size": "DIMENSION"}
+    inventory = {}
+    for row in rows.values():
+        for rule in row["checks"]:
+            kind = rule["kind"]
+            if kind == "cut-clearance":
+                continue
+            require(kind in types and isinstance(rule.get("layer"), str),
+                    "Complete modelspace requires a dedicated layer recipe")
+            name = rule["layer"].casefold()
+            require(name.strip() and name not in inventory, "Duplicate or empty dedicated layer")
+            count = len(rule["centers"]) if kind == "circle-pattern" else 1
+            if kind == "bolt-circle":
+                count = rule["count"]
+            require(type(count) is int and count > 0, "Empty entity group")
+            inventory[name] = {types[kind]: count}
+    return inventory
+
+
+def complete_structure(order, rows, cfg):
+    if order.get("scope") != "complete-modelspace":
+        return cfg
+    expected = inventory_from_order(rows)
+    cfg = dict(cfg)
+    inventory = cfg.setdefault("modelspace_inventory", expected)
+    require(isinstance(inventory,dict) and len(inventory)==len(expected)
+            and same_json({k.casefold():v for k,v in inventory.items()}, expected),
+            "Modelspace inventory differs from the source order")
+    for field in ("editable_layers", "plottable_layers"):
+        layers = cfg.setdefault(field,list(expected))
+        require(isinstance(layers,list) and all(isinstance(n,str) for n in layers)
+                and set(expected).issubset(n.casefold() for n in layers),
+                "Incomplete " + field)
+    return cfg
+
+
+def reconcile_order(order, rows, base):
     job = base["job"]
     cfg = base["structure"]
+    require(complete_structure(order, rows, cfg) == cfg, "Missing complete-modelspace coverage")
     require(
         order["units"] == cfg["insunits"]
         and order["geometry_tolerance"] == job["tolerance"]
@@ -115,9 +170,33 @@ def source_rows(raw, base):
             "Assigned rule set differs from source: " + req["id"])
         for key, expected in source_rules.items():
             require(
-                checks.get(key) == expected,
+                same_json(checks.get(key), expected),
                 "Expected check differs from source: " + key)
     return rows
+
+
+def map_handles(obj, resolve):
+    """Visit the same symbolic slots when drafting bindings and compiling a job."""
+    if isinstance(obj, list):
+        return [map_handles(item, resolve) for item in obj]
+    if not isinstance(obj, dict):
+        return obj
+    mapped = {}
+    for key, value in obj.items():
+        if key == "handle" or key.endswith("_handle"):
+            mapped[key] = resolve(slot_name(value))
+        elif key == "handles":
+            require(isinstance(value, list), "Expected handle list")
+            mapped[key] = [resolve(slot_name(item)) for item in value]
+        else:
+            mapped[key] = map_handles(value, resolve)
+    return mapped
+
+
+def slot_name(value):
+    require(isinstance(value, str) and value.startswith("@") and len(value) > 1,
+            "Baseline handle must be a symbolic @slot")
+    return value[1:]
 
 
 def compile_job(base, rows, binding):
@@ -145,32 +224,12 @@ def compile_job(base, rows, binding):
                 "Source locator mismatch: " + r["id"])
     used = set()
 
-    def bind(value):
-        require(
-            isinstance(value, str) and value.startswith("@")
-            and len(value) > 1, "Baseline handle must be a symbolic @slot")
-        slot = value[1:]
+    def bind(slot):
         require(slot in values, "Missing binding " + slot)
         used.add(slot)
         return values[slot]
 
-    def walk(obj):
-        if isinstance(obj, list):
-            return [walk(x) for x in obj]
-        if not isinstance(obj, dict):
-            return obj
-        mapped = {}
-        for k, v in obj.items():
-            if k == "handle" or k.endswith("_handle"):
-                mapped[k] = bind(v)
-            elif k == "handles":
-                require(isinstance(v, list), "Expected handle list")
-                mapped[k] = [bind(x) for x in v]
-            else:
-                mapped[k] = walk(v)
-        return mapped
-
-    compiled = walk(job)
+    compiled = map_handles(job, bind)
     require(used == set(values),
             "Unused binding slots: " + str(sorted(set(values) - used)))
     validate(compiled)
@@ -215,12 +274,9 @@ def execute(args, report):
     result = measured["status"]
     report[
         "status"] = "BASELINE_CHECKS_PASSED" if result == "PASS_DECLARED_SCOPE" else result
+    decisions = {r["id"]: r for r in measured.get("requirements", [])}
     report["requirements"] = [
-        dict(**row,
-             verification=next(
-                 (r
-                  for r in measured.get("requirements", []) if r["id"] == key),
-                 None)) for key, row in rows.items()
+        dict(**row, verification=decisions.get(key)) for key, row in rows.items()
     ]
 
 
@@ -245,8 +301,7 @@ def main():
     }
     inputs = [args.source, args.baseline, args.bindings, args.drawing
               ] + ([args.document] if args.document else [])
-    if args.output.exists() or args.output.is_symlink() or any(
-            args.output.resolve() == p.resolve() for p in inputs):
+    if not fresh_output(args.output, inputs):
         print("Output must be a new file distinct from inputs",
               file=sys.stderr)
         return 2

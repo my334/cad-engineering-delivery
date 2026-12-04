@@ -23,7 +23,7 @@ assets/engineering-example 包含一份带三个不等间距孔的演示订单�
 
 客户有独立的数值订单时可用 cad-order-1 JSON 代替 CSV。顶层含 format、units（DXF 单位码）、geometry_tolerance 和 requirements。每条有 id、statement、locator、checks（完整预期规则），可另列 open_question。机器会逐条比对源订单与冻结基线的规则、分派、单位和容差；CSV 只支持编号、原文定位、修订与覆盖核对，文本到数值的含义要独立确认。
 
-在专用图层绘制原生圆孔组和凸多边形填充时，执行 python scripts/draw_from_order.py --source order.json --output 新图.dxf。它使用订单的参数，在新文件中生成实体，保存并重新打开检查后发布。混合了未支持的绘图项目会阻止这个配方输出。复杂轮廓用本技能的二维绘制流程，仍可走同一个交付复核入口。样例文件名和可复制命令见 assets/engineering-example/commands.txt。
+在专用图层绘制直边闭合轮廓、原生圆孔组、凸多边形填充或水平、垂直及直径标注时，执行 python scripts/draw_from_order.py --source order.json --output 新图.dxf。它使用订单的参数，在新文件中生成实体，保存并重新打开检查后发布。混合了未支持的绘图项目会阻止这个配方输出。复杂轮廓用本技能的二维绘制流程，仍可走同一个交付复核入口。样例文件名和可复制命令见 assets/engineering-example/commands.txt。
 
 front、plan 的角度规则也会扫描同一原生视图线端点上与水平线构成的三点角标注。即使只绑定了说明文字，发现同位置的原生标注与锐角不符也会失败。孤立文字、其他视图布局、两直线角标及块内角标仍须单列复核。
 
@@ -44,3 +44,15 @@ front、plan 的角度规则也会扫描同一原生视图线端点上与水平�
 - Autodesk ActiveX 三点角标注 https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-ActiveX-Reference/files/GUID-1EF38BC6-8057-4F4A-95BC-0624544A248F.htm
 - Autodesk DIMASSOC https://help.autodesk.com/cloudhelp/2025/ENU/AutoCAD-LT/files/GUID-D77085A3-6E4C-4C18-AD70-21F54ED72492.htm
 - ezdxf 半径标注和角度示例 https://ezdxf.readthedocs.io/en/stable/tutorials/radius_dimension.html 与 https://github.com/mozman/ezdxf/blob/master/examples/render/dimension_angular.py
+
+## 完整二维轮廓图
+
+见 [可复跑的缺口双孔板](../assets/notched-profile/commands.txt)。规格给出成图的坐标基准、孔径、每处尺寸线的位置和单位。draw_from_order 会保存原生 DXF，重开并测量后才发布。完整实体都能逐项枚举时，把顶层 scope 设为 complete-modelspace。prepare_order 从源订单推导逐层实体类型和准确数量，并检查各绘制图层可编辑和可打印。额外实体即使出现在 0 层也会失败。未声明此范围的既有订单继续按其登记项复核。
+
+- polyline-outline 以顶点顺序描述一条平面直边闭合多段线，允许凹轮廓、循环换起点及反向遍历。错接边、自交、近到无法按给定容差区分的边、意外弧段、线宽及非平面轮廓不会通过。圆角、样条和多环轮廓需要相应配方。
+- linear-size 指定 anchors、axis（X 或 Y）、measurement 和 line_position。水平尺寸取尺寸线的 y，竖直尺寸取 x。新配方使用标准实心箭头与居中、线上方的尺寸文字，量取保存的定义点、箭尖、界线、尺寸线范围和标签位置。文字移动到相邻标注上会失败。自定义箭头、窄空间的特殊排版应另行复核。
+- diameter-size 以 feature_layer、center、rim、measurement 指定可见原生圆和贯穿它的尺寸线，检查保存的直径、标注和箭尖。两孔分别标两处直径时，两处都登记。
+- circle-pattern 按每一次 INSERT 放置读取嵌套圆的世界坐标、图层继承与可见性。支持平面旋转、均匀缩放、阵列和非零块基点。外参、启用裁剪、会把圆变成椭圆的变换及无法解释的动态块需复核。填充和轮廓图层遇到可能影响结果的块内容时保留待审。
+- 完整清点覆盖模型空间。纸空间布局、加工工艺、厚度、材料、公差、标注关联更新及目标 CAD 编辑与打印取决于订单。数值回读容差单独记录。交付前从原件独立登记依据，按用途复核打印版面。
+
+格式依据见 [Autodesk 多段线字段](https://help.autodesk.com/cloudhelp/2024/ENU/AutoCAD-DXF/files/GUID-748FC305-F3F2-4F74-825A-61F04D757A50.htm)、[ezdxf 原生尺寸与显示块](https://ezdxf.readthedocs.io/en/stable/tutorials/linear_dimension.html) 和 [ezdxf 社区关于嵌套块的讨论](https://github.com/mozman/ezdxf/discussions/914)。

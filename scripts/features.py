@@ -4,12 +4,7 @@ import re
 from ezdxf.math import Vec3
 from geometry import segment_check
 
-
-def number(value, name):
-    if type(value) not in (int, float) or not math.isfinite(value):
-        raise ValueError(f"{name} must be a finite number")
-    return value
-
+from service_job import number
 
 def point(value):
     if not isinstance(value, (list, tuple)) or len(value) not in (2, 3):
@@ -27,12 +22,19 @@ def selected(doc, handle, kind):
     return entity
 
 
+def visible(doc, entity):
+    layer = doc.layers.get(entity.dxf.layer)
+    return not (layer.is_off() or layer.is_frozen() or entity.dxf.get("invisible", 0))
+
+
 def dimension(doc, rule, tol):
     entity = selected(doc, rule['handle'], 'DIMENSION')
     if entity is None:
         return 'FAIL', {
             'reason': 'Required native modelspace DIMENSION missing'
         }
+    if not visible(doc, entity):
+        return 'FAIL', {'reason': 'Required dimension is hidden', 'handle': rule['handle']}
     if entity.dimtype not in (0, 1):
         return 'NOT_TESTED', {
             'reason': 'Only linear/aligned dimensions are supported'

@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 import sys
 
-from deliver import digest, require, source_rows, structured_order, compile_job
+from deliver import digest, require, reconcile_order, structured_order, compile_job, map_handles, complete_structure
 from run import STRUCTURE_FIELDS, publish, read_config
 
 
@@ -18,26 +18,9 @@ def prepare(source, document=None, structure=None):
         require(
             isinstance(cfg, dict) and not set(cfg) - STRUCTURE_FIELDS,
             "Unknown structural field")
+    cfg = complete_structure(order, rows, cfg)
     job = {"requirements": [], "checks": [], "tolerance": tol}
     slots = {}
-
-    def enumerate_slots(obj):
-        if isinstance(obj, list):
-            for val in obj:
-                enumerate_slots(val)
-        elif isinstance(obj, dict):
-            for k, v in obj.items():
-                if k == "handles" or k == "handle" or k.endswith("_handle"):
-                    values = v if k == "handles" else [v]
-                    require(isinstance(values, list),
-                            "Expected symbolic handle list")
-                    for val in values:
-                        require(
-                            isinstance(val, str) and len(val) > 1
-                            and val[0] == "@", "Expected a symbolic @slot")
-                        slots[val[1:]] = None
-                else:
-                    enumerate_slots(v)
 
     for key, r in rows.items():
         req = {
@@ -48,7 +31,7 @@ def prepare(source, document=None, structure=None):
         if "open_question" in r: req["open_question"] = r["open_question"]
         job["checks"].extend(r["checks"])
         job["requirements"].append(req)
-        enumerate_slots(r["checks"])
+        map_handles(r["checks"], slots.setdefault)
     doc_digest = None
     if document:
         with document.open("rb") as stream:
@@ -61,7 +44,7 @@ def prepare(source, document=None, structure=None):
         "job": job
     }
     # Verify the draft schema with temporary handle values, never emit them as drawing evidence.
-    compile_job(base, source_rows(raw, base), {
+    compile_job(base, reconcile_order(order, rows, base), {
         "requirements": list(rows),
         "handles": {
             s: "F"

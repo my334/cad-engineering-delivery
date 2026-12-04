@@ -1,0 +1,313 @@
+{
+  "scope": "complete-modelspace",
+  "format": "cad-order-1",
+  "units": 4,
+  "geometry_tolerance": 0.001,
+  "requirements": [
+    {
+      "id": "OUT",
+      "statement": "External contour and upper right step",
+      "locator": "profile-spec.txt \u00a7OUT",
+      "checks": [
+        {
+          "id": "C-OUT",
+          "kind": "polyline-outline",
+          "layer": "PROFILE",
+          "vertices": [
+            [
+              0,
+              0
+            ],
+            [
+              80,
+              0
+            ],
+            [
+              80,
+              35
+            ],
+            [
+              60,
+              35
+            ],
+            [
+              60,
+              50
+            ],
+            [
+              0,
+              50
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "HOLE",
+      "statement": "Two bores on a common horizontal line",
+      "locator": "profile-spec.txt \u00a7HOLE",
+      "checks": [
+        {
+          "id": "C-HOLE",
+          "kind": "circle-pattern",
+          "layer": "BORES",
+          "centers": [
+            [
+              15,
+              18
+            ],
+            [
+              55,
+              18
+            ]
+          ],
+          "diameter": 8
+        }
+      ]
+    },
+    {
+      "id": "WIDTH",
+      "statement": "Overall width",
+      "locator": "profile-spec.txt \u00a7WIDTH",
+      "checks": [
+        {
+          "id": "C-WIDTH",
+          "kind": "linear-size",
+          "layer": "DIM_WIDTH",
+          "anchors": [
+            [
+              0,
+              0
+            ],
+            [
+              80,
+              0
+            ]
+          ],
+          "axis": "X",
+          "line_position": -18,
+          "measurement": 80
+        }
+      ]
+    },
+    {
+      "id": "HEIGHT",
+      "statement": "Overall height",
+      "locator": "profile-spec.txt \u00a7HEIGHT",
+      "checks": [
+        {
+          "id": "C-HEIGHT",
+          "kind": "linear-size",
+          "layer": "DIM_HEIGHT",
+          "anchors": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              50
+            ]
+          ],
+          "axis": "Y",
+          "line_position": -18,
+          "measurement": 50
+        }
+      ]
+    },
+    {
+      "id": "STEPX",
+      "statement": "Notch width",
+      "locator": "profile-spec.txt \u00a7STEPX",
+      "checks": [
+        {
+          "id": "C-STEPX",
+          "kind": "linear-size",
+          "layer": "DIM_STEPX",
+          "anchors": [
+            [
+              60,
+              50
+            ],
+            [
+              80,
+              35
+            ]
+          ],
+          "axis": "X",
+          "line_position": 57,
+          "measurement": 20
+        }
+      ]
+    },
+    {
+      "id": "STEPY",
+      "statement": "Notch depth",
+      "locator": "profile-spec.txt \u00a7STEPY",
+      "checks": [
+        {
+          "id": "C-STEPY",
+          "kind": "linear-size",
+          "layer": "DIM_STEPY",
+          "anchors": [
+            [
+              80,
+              35
+            ],
+            [
+              60,
+              50
+            ]
+          ],
+          "axis": "Y",
+          "line_position": 89,
+          "measurement": 15
+        }
+      ]
+    },
+    {
+      "id": "X1",
+      "statement": "First bore horizontal offset",
+      "locator": "profile-spec.txt \u00a7X1",
+      "checks": [
+        {
+          "id": "C-X1",
+          "kind": "linear-size",
+          "layer": "DIM_X1",
+          "anchors": [
+            [
+              0,
+              0
+            ],
+            [
+              15,
+              18
+            ]
+          ],
+          "axis": "X",
+          "line_position": -8,
+          "measurement": 15
+        }
+      ]
+    },
+    {
+      "id": "PITCH",
+      "statement": "Bore center spacing",
+      "locator": "profile-spec.txt \u00a7PITCH",
+      "checks": [
+        {
+          "id": "C-PITCH",
+          "kind": "linear-size",
+          "layer": "DIM_PITCH",
+          "anchors": [
+            [
+              15,
+              18
+            ],
+            [
+              55,
+              18
+            ]
+          ],
+          "axis": "X",
+          "line_position": -8,
+          "measurement": 40
+        }
+      ]
+    },
+    {
+      "id": "Y1",
+      "statement": "Left bore vertical offset",
+      "locator": "profile-spec.txt \u00a7Y1",
+      "checks": [
+        {
+          "id": "C-Y1",
+          "kind": "linear-size",
+          "layer": "DIM_Y1",
+          "anchors": [
+            [
+              0,
+              0
+            ],
+            [
+              15,
+              18
+            ]
+          ],
+          "axis": "Y",
+          "line_position": -8,
+          "measurement": 18
+        }
+      ]
+    },
+    {
+      "id": "Y2",
+      "statement": "Right bore vertical offset",
+      "locator": "profile-spec.txt \u00a7Y2",
+      "checks": [
+        {
+          "id": "C-Y2",
+          "kind": "linear-size",
+          "layer": "DIM_Y2",
+          "anchors": [
+            [
+              80,
+              0
+            ],
+            [
+              55,
+              18
+            ]
+          ],
+          "axis": "Y",
+          "line_position": 89,
+          "measurement": 18
+        }
+      ]
+    },
+    {
+      "id": "D1",
+      "statement": "Bore 1 diameter",
+      "locator": "profile-spec.txt \u00a7D1",
+      "checks": [
+        {
+          "id": "C-D1",
+          "kind": "diameter-size",
+          "layer": "DIM_D1",
+          "feature_layer": "BORES",
+          "center": [
+            15,
+            18
+          ],
+          "rim": [
+            11.8,
+            15.6
+          ],
+          "measurement": 8
+        }
+      ]
+    },
+    {
+      "id": "D2",
+      "statement": "Bore 2 diameter",
+      "locator": "profile-spec.txt \u00a7D2",
+      "checks": [
+        {
+          "id": "C-D2",
+          "kind": "diameter-size",
+          "layer": "DIM_D2",
+          "feature_layer": "BORES",
+          "center": [
+            55,
+            18
+          ],
+          "rim": [
+            51.8,
+            15.6
+          ],
+          "measurement": 8
+        }
+      ]
+    }
+  ]
+}

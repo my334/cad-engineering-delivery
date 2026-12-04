@@ -3,7 +3,8 @@ import math
 
 from ezdxf.math import Vec3, arc_angle_span_deg
 
-from features import dimension_display, number, point, selected
+from service_job import CHECK_FIELDS
+from features import dimension_display, number, point, selected, visible
 
 DEFAULT_PLANE = Vec3(0, 0, 1)
 ARROW = "_CLOSEDFILLED"
@@ -47,8 +48,7 @@ def dimension_entity(doc, handle, dimtype):
             "expected_type": dimtype,
             "actual_type": entity.dimtype
         })
-    layer = doc.layers.get(entity.dxf.layer)
-    if layer.is_off() or layer.is_frozen() or entity.dxf.get("invisible", 0):
+    if not visible(doc, entity):
         return None, ("FAIL", {
             "reason": "Required dimension is hidden",
             "handle": handle
@@ -87,9 +87,7 @@ def radius_dimension(doc, rule, tol):
             "reason": "Requires an XY target curve",
             "feature_handle": handle
         }
-    layer = doc.layers.get(feature.dxf.layer)
-    feature_visible = not (layer.is_off() or layer.is_frozen()
-                           or feature.dxf.get("invisible", 0))
+    feature_visible = visible(doc, feature)
     expected_center = point(rule["center"])
     expected_radius = number(rule["radius"], "radius")
     if expected_radius <= tol:
@@ -217,12 +215,14 @@ def angular_dimension(doc, rule, tol):
         }
     start = rays[0].angle_deg
     spans = []
-    inside = False
+    inside = True
     for arc in sector_arcs:
         span = arc_angle_span_deg(arc.dxf.start_angle, arc.dxf.end_angle)
         spans.append(span)
-        offset = (arc.dxf.start_angle + span / 2 - start) % 360
-        inside |= offset <= degrees + angular_tol or 360 - offset <= angular_tol
+        offset = (arc.dxf.start_angle - start) % 360
+        if 360 - offset <= angular_tol:
+            offset -= 360
+        inside &= 0 < span and offset + span <= degrees + angular_tol
     detail["saved_arc_sweeps"] = spans
     if not inside or max(spans) > degrees + angular_tol:
         return "FAIL", {
@@ -297,11 +297,6 @@ def add_directed_angle(layout,
 
 
 RULES = {
-    "radius-dimension":
-    (radius_dimension,
-     {"handle", "feature_handle", "center", "radius", "display"}),
-    "angular-dimension":
-    (angular_dimension,
-     {"handle", "vertex", "ray_points", "degrees", "tolerance_deg",
-      "display"}),
+    "radius-dimension": (radius_dimension, CHECK_FIELDS["radius-dimension"]),
+    "angular-dimension": (angular_dimension, CHECK_FIELDS["angular-dimension"]),
 }

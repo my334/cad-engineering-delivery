@@ -4,7 +4,7 @@ Rule expectations must be supplied independently of the drawing.
 from collections import Counter
 from math import isfinite
 
-NATIVE={'LINE','ARC','CIRCLE','LWPOLYLINE','POLYLINE','SPLINE','ELLIPSE'}
+NATIVE={'LINE','ARC','CIRCLE','LWPOLYLINE','POLYLINE','SPLINE','ELLIPSE','HATCH'}
 RASTER={'IMAGE','OLE2FRAME','PDFUNDERLAY','DGNUNDERLAY','DWFUNDERLAY'}
 
 def verify(doc,cfg):
@@ -12,13 +12,35 @@ def verify(doc,cfg):
     def add(id,ok,detail):checks.append(dict(id=id,status='PASS' if ok else 'FAIL',detail=detail))
     if type(tol) not in (int,float) or not isfinite(tol) or tol<=0:raise ValueError('invalid tolerance')
     if type(cfg['insunits']) is not int or not 0<=cfg['insunits']<=24:raise ValueError('invalid unit code')
-    for k in ('required_layers','editable_layers','bylayer_layers'):
+    for k in ('required_layers','editable_layers','bylayer_layers','plottable_layers'):
         if k in cfg and (not isinstance(cfg[k],list) or any(not isinstance(x,str) or not x for x in cfg[k])):raise ValueError('invalid '+k)
     # audit() can repair the in-memory document. Inspect first; never save an audited original.
     m=doc.modelspace(); layers={l.dxf.name.casefold():l for l in doc.layers}; names=set(layers)
     required={x.casefold() for x in cfg.get('required_layers',[])}; editable={x.casefold() for x in cfg.get('editable_layers',[])}; bylayer={x.casefold() for x in cfg.get('bylayer_layers',[])}
+    if 'modelspace_inventory' in cfg:
+        inventory = cfg['modelspace_inventory']
+        if not isinstance(inventory,dict) or not inventory:
+            raise ValueError('Expected a modelspace inventory by dedicated layer')
+        expected = {}
+        for layer, types in inventory.items():
+            if not isinstance(layer,str) or not layer.strip() or layer.casefold() in expected:
+                raise ValueError('Invalid or ambiguous inventory layer')
+            if not isinstance(types,dict) or not types or any(not isinstance(t,str) or not t.isupper()
+                    or type(n) is not int or n <= 0 for t,n in types.items()):
+                raise ValueError('Expected positive counts by DXF type')
+            expected[layer.casefold()] = types
+        actual = {}
+        for e in m:
+            actual.setdefault(e.dxf.layer.casefold(),Counter())[e.dxftype()] += 1
+        differences = {k:{'expected':expected.get(k,{}),'actual':actual.get(k,{})}
+                       for k in sorted(actual.keys()|expected.keys()) if actual.get(k,{})!=expected.get(k,{})}
+        add('MODELSPACE_INVENTORY',not differences,differences)
     add('UNITS',doc.units==cfg['insunits'],{'actual':doc.units,'expected':cfg['insunits']})
     add('LAYER_SCHEMA',not(required-names),{'missing':sorted(required-names)})
+    if 'plottable_layers' in cfg:
+        no_plot = [name for name in cfg['plottable_layers'] if name.casefold() not in layers
+                   or not layers[name.casefold()].dxf.plot]
+        add('PLOTTABLE_LAYERS',not no_plot,no_plot)
     if 'editable_layers' in cfg:
         bad=[]
         for k in sorted(editable):

@@ -1,0 +1,6 @@
+Run from the repository root. Use fresh output names.
+python scripts/draw_from_order.py --source assets/rounded-mount/order.json --output rounded-mount.dxf
+python scripts/prepare_order.py --source assets/rounded-mount/order.json --document assets/rounded-mount/design.txt --emit baseline --output baseline.json
+python scripts/prepare_order.py --source assets/rounded-mount/order.json --document assets/rounded-mount/design.txt --emit bindings --output bindings.json
+Compare all dimensions and conventions with the source; keep the approved baseline digest separately.
+python scripts/deliver.py --source assets/rounded-mount/order.json --document assets/rounded-mount/design.txt --baseline baseline.json --baseline-sha256 APPROVED_SHA256 --bindings bindings.json --output report.json rounded-mount.dxf

@@ -1,20 +1,36 @@
 # cad-engineering-delivery
 
-CAD 工程绘图与交付核验的 Agent Skill（版本 3.2 RC2）。
+CAD 工程绘图与交付核验的 Agent Skill（版本 3.4 RC1）。
 
 用于明确要求独立需求基线和交付证据的工程制图与审图：绘制可编辑 DXF，按原始要求逐项核对孔位孔径、填充边界、投影角度、标注与跨视图特征，定位超差和漏验。
+
+## 3.4 RC1 更新说明
+
+本版汇总了公开版 3.2 RC2 之后的绘图和验收改进。
+
+| 功能 | 使用方式与变化 |
+|---|---|
+| 可编辑二维轮廓 | 根据外形尺寸、圆角半径、槽的端到端长度和宽度、孔数、孔径及分布圆直径，生成闭合多段线、精确圆弧和原生圆。也可按顶点绘制带缺口的直边轮廓。 |
+| 尺寸跟随特征取值 | 自动计算槽长、槽宽与外形尺寸的标注挂点和方向。水平、竖直尺寸支持反向输入两个锚点，短尺寸可将箭头放在外侧。 |
+| 按订单核对材料净距 | 只有订单列出 `cut-clearance` 才检查指定切口相互之间及到板边的净距。阈值取自该订单的 `minimum`。示例中的 6 mm 只用于该样件。 |
+| 成图复核 | 重开 DXF 后核对实际轮廓、孔位、标注文字位置、箭头和界线。普通嵌套块中的圆孔按实际放置位置量取。整图清点模式可发现指定范围之外多画的实体。 |
+| 大图验收 | 对孔阵列用空间分桶匹配，对凸填充按凸包顶点顺序核对，减少大图中的重复几何比较。 |
+
+在同一组 32 个线性尺寸用例上，3.3 RC1 首稿通过 12 个，3.4 RC1 通过 32 个。另有 32 份预先封存的二维参数订单，用 GDAL/OGR 和原始 DXF 实体标签独立评分，新版 32 份均一次生成并通过；3.3 RC1 对这组新增特征均返回不支持。这些结果覆盖所测的二维 DXF 任务。
+
+带尺寸的缺口板和圆角安装板均附有原始规格、示例订单和可复跑命令。[缺口双孔板](assets/notched-profile/commands.txt) · [圆角安装板](assets/rounded-mount/commands.txt) · [二维特征参数](references/curved-profiles.md)
 
 ## 结构
 
 - `SKILL.md` — 技能入口与交付流程
-- `references/` — 工程交付、二维度绘制、三维建模、参数化打印、双孔板配方、按订单验收、局部验收
+- `references/` — 工程交付、二维绘制、三维建模、参数化打印、双孔板配方、按订单验收、局部验收
 - `scripts/` — 交付、绘制、几何核对与验收脚本（Python）
 - `tests/` — 单元测试
 - `assets/` — 示例工程文件与模板
 
 ## 运行依赖
 
-- Python 3，`ezdxf`（3.2 RC2 按 ezdxf 1.4.5 验证）
+- Python 3.11+，`ezdxf`（3.4 RC1 按 ezdxf 1.4.5 验证）
 - 可选后端：CadQuery、OpenSCAD、桌面 CAD（按任务需要，见 `references/`）
 
 ## 测试
@@ -22,6 +38,18 @@ CAD 工程绘图与交付核验的 Agent Skill（版本 3.2 RC2）。
 ```bash
 pip install ezdxf
 python -m unittest discover -s tests
+```
+
+## 后端与性能复验
+
+[可选后端对照](references/backends.md)列出 22 个上游、核对版本和原生交付的验收条件。验收器仅在实际回读图纸的工作进程中加载 ezdxf。孔阵列使用空间分桶；凸填充边界与凸包按顶点顺序核对。
+
+以下命令使用同一份保存后的 DXF、独立订单、冻结基线和绑定，交替运行两个版本的完整交付入口，比较报告证据并输出耗时中位数。基准默认放宽两边的工作进程超时，以便旧版也能跑完大图。
+
+```bash
+git worktree add --detach ../cad-baseline 55a05b1
+python tests/benchmark_delivery.py ../cad-baseline . --vertices 26000 --runs 3
+python tests/benchmark_delivery.py ../cad-baseline . --holes 2400 --vertices 0 --runs 3
 ```
 
 ## 来源

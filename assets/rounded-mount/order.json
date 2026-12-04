@@ -1,0 +1,143 @@
+{
+  "format": "cad-order-1",
+  "units": 4,
+  "geometry_tolerance": 0.001,
+  "scope": "complete-modelspace",
+  "requirements": [
+    {
+      "id": "OUT",
+      "statement": "120 x 76 plate, all four corners R10",
+      "locator": "RM-02/OUT",
+      "checks": [
+        {
+          "id": "C-OUT",
+          "kind": "rounded-rectangle",
+          "layer": "PLATE",
+          "origin": [
+            0,
+            0
+          ],
+          "width": 120,
+          "height": 76,
+          "radius": 10
+        }
+      ]
+    },
+    {
+      "id": "BORES",
+      "statement": "4 equally spaced holes on a 34 pitch circle, start at 45 degrees",
+      "locator": "RM-02/BORES",
+      "checks": [
+        {
+          "id": "C-BORES",
+          "kind": "bolt-circle",
+          "layer": "MOUNT",
+          "center": [
+            37,
+            38
+          ],
+          "pitch_diameter": 34,
+          "hole_diameter": 6,
+          "count": 4,
+          "start_deg": 45
+        }
+      ]
+    },
+    {
+      "id": "SLOT",
+      "statement": "36 x 10 capsule, overall length, center (88,39), angle +30 degrees",
+      "locator": "RM-02/SLOT",
+      "checks": [
+        {
+          "id": "C-SLOT",
+          "kind": "straight-slot",
+          "layer": "SLOT",
+          "center": [
+            88,
+            39
+          ],
+          "length": 36,
+          "width": 10,
+          "angle_deg": 30
+        }
+      ]
+    },
+    {
+      "id": "WEB",
+      "statement": "Minimum remaining material between declared cuts and to the boundary: 6 mm",
+      "locator": "RM-02/WEB",
+      "checks": [
+        {
+          "id": "C-WEB",
+          "kind": "cut-clearance",
+          "boundary_layer": "PLATE",
+          "cut_layers": [
+            "SLOT",
+            "MOUNT"
+          ],
+          "minimum": 6
+        }
+      ]
+    },
+    {
+      "id": "DW",
+      "statement": "Editable external PLATE width dimension",
+      "locator": "RM-02/DW",
+      "checks": [
+        {
+          "id": "C-DW",
+          "kind": "feature-size",
+          "layer": "DIM_DW",
+          "feature_layer": "PLATE",
+          "quantity": "width",
+          "offset": -9
+        }
+      ]
+    },
+    {
+      "id": "DH",
+      "statement": "Editable external PLATE height dimension",
+      "locator": "RM-02/DH",
+      "checks": [
+        {
+          "id": "C-DH",
+          "kind": "feature-size",
+          "layer": "DIM_DH",
+          "feature_layer": "PLATE",
+          "quantity": "height",
+          "offset": 10
+        }
+      ]
+    },
+    {
+      "id": "DL",
+      "statement": "Editable external SLOT length dimension",
+      "locator": "RM-02/DL",
+      "checks": [
+        {
+          "id": "C-DL",
+          "kind": "feature-size",
+          "layer": "DIM_DL",
+          "feature_layer": "SLOT",
+          "quantity": "length",
+          "offset": 8
+        }
+      ]
+    },
+    {
+      "id": "DS",
+      "statement": "Editable external SLOT width dimension",
+      "locator": "RM-02/DS",
+      "checks": [
+        {
+          "id": "C-DS",
+          "kind": "feature-size",
+          "layer": "DIM_DS",
+          "feature_layer": "SLOT",
+          "quantity": "width",
+          "offset": -7
+        }
+      ]
+    }
+  ]
+}

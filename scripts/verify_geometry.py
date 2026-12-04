@@ -1,12 +1,18 @@
 """Validate declared local DXF features using independently measured entities.
 CLI: python verify_geometry.py drawing.dxf job.json. Modelspace only; unsupported entities are NOT_TESTED, not passed.
 """
-import argparse, json, math, hashlib, sys
+import argparse, json, math, sys
+from tempfile import TemporaryDirectory
+from collections import defaultdict
 from pathlib import Path
 import ezdxf
 from geometry import segment_check, circle_tangent_to_segment
-from features import dimension, shared_span, view_edge
+from features import dimension, shared_span, view_edge, selected
+from run import read_config, snapshot
+from block_circles import placed_circles
 from engineering_features import RULES
+from curved_profiles import CURVES, feature_frame
+from layer_geometry import inserted_layers
 
 
 def check(doc, job):
@@ -19,69 +25,60 @@ def check(doc, job):
     if any(not isinstance(i, str) or not i
            for i in ids) or len(set(ids)) != len(ids):
         raise ValueError('invalid or duplicate check ID')
+    line_modes = ('continuous', 'single', 'opening')
+    hole_modes = ('circle-pattern', 'bolt-circle')
+    group_modes = hole_modes + ('cut-clearance', 'feature-size', 'rounded-rectangle', 'straight-slot', 'hatch-boundary', 'polyline-outline', 'linear-size', 'diameter-size')
+    kinds = {c['kind'] for c in job['checks'] if isinstance(c.get('kind'), str)}
+    by_layer = defaultdict(list)
+    inserts = []
+    if kinds.intersection(line_modes + group_modes):
+        for entity in doc.modelspace():
+            by_layer[entity.dxf.layer.casefold()].append(entity)
+            if entity.dxftype() == 'INSERT':
+                inserts.append(entity)
+    indirect = inserted_layers(doc, inserts) if kinds.intersection(set(group_modes) - set(hole_modes)) else {}
+    targets = {c["layer"].casefold() for c in job["checks"] if c.get("kind") in hole_modes
+               and isinstance(c.get("layer"), str)}
+    placed = placed_circles(doc, inserts, targets, t) if inserts and targets else ({},{})
+    profiles = {c["layer"].casefold():c for c in job["checks"] if c.get("kind") in CURVES
+                and isinstance(c.get("layer"), str)}
+    handlers = {kind: pair[0] for kind, pair in RULES.items()}
+    handlers.update(dimension=dimension, shared_span=shared_span, view_edge=view_edge)
+
+    def measure(c):
+        kind = c['kind']
+        if kind in handlers:
+            options = {'by_layer': by_layer, 'indirect': indirect} if kind in group_modes else {}
+            if kind == "feature-size":
+                options["frame"] = feature_frame(c, profiles, t)
+            if kind in hole_modes:
+                options["placed"] = placed
+            status, detail = handlers[kind](doc, c, t, **options)
+            return dict(status=status, detail=detail)
+        if kind in line_modes:
+            entities = by_layer.get(c['layer'].casefold(), ())
+            if not entities or any(e.dxftype() != 'LINE' for e in entities):
+                return dict(status='NOT_TESTED', reason='Requires a dedicated native LINE layer')
+            detail = segment_check(entities, c['a'], c['b'], t, kind)
+        elif kind == 'tangent':
+            arc = selected(doc, c['arc_handle'], 'ARC')
+            line = selected(doc, c['line_handle'], 'LINE')
+            if arc is None or line is None:
+                return dict(status='NOT_TESTED', reason='Expected modelspace ARC/LINE')
+            detail = circle_tangent_to_segment(arc, line, c['endpoint'], t, c['angular_tolerance_deg'])
+        else:
+            return dict(status='NOT_TESTED', reason='Unsupported check')
+        return dict(status='PASS' if detail['pass'] else 'FAIL', detail=detail)
+
     checks = []
-    m = doc.modelspace()
     for c in job['checks']:
         try:
-            kind = c['kind']
-            if kind in ('continuous', 'single', 'opening'):
-                es = [
-                    e for e in m
-                    if e.dxf.layer.casefold() == c['layer'].casefold()
-                ]
-                if not es or any(e.dxftype() != 'LINE' for e in es):
-                    checks.append(
-                        dict(id=c['id'],
-                             status='NOT_TESTED',
-                             reason='Requires a dedicated native LINE layer'))
-                    continue
-                detail = segment_check(es, c['a'], c['b'], t, kind)
-            elif kind in RULES:
-                status, detail = RULES[kind][0](doc, c, t)
-                checks.append(dict(id=c['id'], status=status, detail=detail))
-                continue
-            elif kind in ('dimension', 'shared_span', 'view_edge'):
-                handler = {
-                    'dimension': dimension,
-                    'shared_span': shared_span,
-                    'view_edge': view_edge
-                }[kind]
-                status, detail = handler(doc, c, t)
-                checks.append(dict(id=c['id'], status=status, detail=detail))
-                continue
-            elif kind == 'tangent':
-                a, l = [
-                    doc.entitydb.get(c[k])
-                    for k in ('arc_handle', 'line_handle')
-                ]
-                if a is None or l is None or a.dxftype() != 'ARC' or l.dxftype(
-                ) != 'LINE' or a not in m or l not in m:
-                    checks.append(
-                        dict(id=c['id'],
-                             status='NOT_TESTED',
-                             reason='Expected modelspace ARC/LINE'))
-                    continue
-                detail = circle_tangent_to_segment(a, l, c['endpoint'], t,
-                                                   c['angular_tolerance_deg'])
-            else:
-                checks.append(
-                    dict(id=c['id'],
-                         status='NOT_TESTED',
-                         reason='Unsupported check'))
-                continue
-            checks.append(
-                dict(id=c['id'],
-                     status='PASS' if detail['pass'] else 'FAIL',
-                     detail=detail))
+            result = measure(c)
         except Exception as exc:
-            checks.append(
-                dict(id=c.get('id', 'unknown'),
-                     status='NOT_TESTED',
-                     reason=str(exc)))
-    status = 'FAIL' if any(
-        x['status'] == 'FAIL'
-        for x in checks) else ('NOT_TESTED' if not checks or any(
-            x['status'] != 'PASS' for x in checks) else 'PARTIAL_PASS')
+            result = dict(status='NOT_TESTED', reason=str(exc))
+        checks.append(dict(id=c['id'], **result))
+    states = {row['status'] for row in checks}
+    status = 'FAIL' if 'FAIL' in states else 'PARTIAL_PASS' if states == {'PASS'} else 'NOT_TESTED'
     return dict(status=status,
                 checks=checks,
                 scope='declared local geometry only')
@@ -93,8 +90,12 @@ if __name__ == '__main__':
     a.add_argument('job', type=Path)
     args = a.parse_args()
     try:
-        r = check(ezdxf.readfile(args.dxf), json.loads(args.job.read_text()))
-        r['sha256'] = hashlib.sha256(args.dxf.read_bytes()).hexdigest()
+        job, _ = read_config(args.job)
+        with TemporaryDirectory(prefix='local-dxf-') as tmp:
+            saved = Path(tmp) / 'snapshot.dxf'
+            sha = snapshot(args.dxf, saved)
+            r = check(ezdxf.readfile(saved), job)
+        r['sha256'] = sha
         print(json.dumps(r, ensure_ascii=False, indent=2))
         sys.exit(0 if r['status'] == 'PARTIAL_PASS' else 1)
     except Exception as exc:

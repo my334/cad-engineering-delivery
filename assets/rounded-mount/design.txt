@@ -1,0 +1,15 @@
+RM-02 / Rev A / planar mounting profile / millimetres / 1:1 model
+Datum: lower-left corner of the rectangular envelope is (0,0); +X right, +Y up.
+OUT: overall width 120 and height 76. All four corners are tangent circular fillets of radius 10.
+BORES: 4 circular bores of diameter 6. Pitch circle diameter 34. Pitch center (37,38);
+the first bore lies 45 degrees counterclockwise from +X; equal angular spacing.
+SLOT: straight obround slot centered at (88,39), axis +30 degrees counterclockwise from +X.
+End-to-end length 36, transverse width 10. Both ends are semicircular.
+WEB: minimum material from each cut to the plate boundary and between all cuts is 6.
+DW and DH: editable overall dimensions, 9 below and 10 to the left of the envelope.
+DL and DS: editable slot length 8 beyond the silhouette on the upper normal, slot width
+7 beyond the silhouette along its negative major direction.
+The DW, DH, DL and DS dimensions are the four callouts requested in modelspace.
+Complete native modelspace: one exterior, one slot, four bores and four native dimensions.
+The 0.001 mm readback epsilon is numerical. Thickness, finish and manufacturing tolerances
+are outside this 2D example. Locations of cuts are specified from the drawing datum.

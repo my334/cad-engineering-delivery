@@ -1,5 +1,36 @@
 """Contract and aggregation for a single drawing. Every declared requirement must be accounted for."""
 
+import sys
+
+
+CHECK_FIELDS = {
+    **dict.fromkeys(("single", "continuous", "opening"), frozenset(("layer", "a", "b"))),
+    "tangent": {"arc_handle", "line_handle", "endpoint", "angular_tolerance_deg"},
+    "dimension": {"handle", "measurement", "anchors", "display"},
+    "shared_span": {"measurement", "views"},
+    "view_edge": {"layers", "origin", "x_axis", "handedness", "a", "b", "presence"},
+    "feature-size": {"layer", "feature_layer", "quantity", "offset"},
+    "cut-clearance": {"boundary_layer", "cut_layers", "minimum"},
+    "rounded-rectangle": {"layer", "origin", "width", "height", "radius"},
+    "straight-slot": {"layer", "center", "length", "width", "angle_deg"},
+    "bolt-circle": {"layer", "center", "pitch_diameter", "hole_diameter", "count", "start_deg"},
+    "polyline-outline": {"layer", "vertices"},
+    "linear-size": {"layer", "anchors", "axis", "line_position", "measurement"},
+    "diameter-size": {"layer", "feature_layer", "center", "rim", "measurement"},
+    "circle-pattern": {"layer", "centers", "diameter"},
+    "hatch-boundary": {"layer", "vertices", "pattern"},
+    "projection-angle": {"front_handle", "plan_handle", "mode", "degrees", "tolerance_deg",
+                         "text_handle", "prefix", "suffix", "dimension_handle"},
+    "radius-dimension": {"handle", "feature_handle", "center", "radius", "display"},
+    "angular-dimension": {"handle", "vertex", "ray_points", "degrees", "tolerance_deg", "display"},
+}
+
+
+def number(value, name):
+    if type(value) not in (int, float) or not -sys.float_info.max <= value <= sys.float_info.max:
+        raise ValueError(f"{name} must be a finite number")
+    return value
+
 
 def validate(job):
     if not isinstance(
@@ -20,24 +51,11 @@ def validate(job):
     known = ids(job['checks'])
     ids(job['requirements'])
     assigned = set()
-    fields = {
-        'single': {'layer', 'a', 'b'},
-        'continuous': {'layer', 'a', 'b'},
-        'opening': {'layer', 'a', 'b'},
-        'tangent':
-        {'arc_handle', 'line_handle', 'endpoint', 'angular_tolerance_deg'},
-        'dimension': {'handle', 'measurement', 'anchors', 'display'},
-        'shared_span': {'measurement', 'views'},
-        'view_edge':
-        {'layers', 'origin', 'x_axis', 'handedness', 'a', 'b', 'presence'},
-    }
-    from engineering_features import RULES
-    fields.update({k: pair[1] for k, pair in RULES.items()})
     for check in job['checks']:
         kind = check.get('kind')
         if not isinstance(kind, str) or not kind:
             raise ValueError("Each check needs a kind")
-        if kind in fields and set(check) - fields[kind] - {'id', 'kind'}:
+        if kind in CHECK_FIELDS and set(check) - CHECK_FIELDS[kind] - {'id', 'kind'}:
             raise ValueError("Unknown field on " + check['id'])
     for r in job['requirements']:
         if set(r) - {'id', 'source',
@@ -57,7 +75,6 @@ def validate(job):
             raise ValueError("Requirement needs checks or an open question")
         assigned.update(refs)
     if assigned != known: raise ValueError("Unassigned check in job")
-    from features import number
     if number(job['tolerance'], 'tolerance') <= 0:
         raise ValueError("Positive geometry tolerance required")
 

@@ -11,10 +11,10 @@ import sys
 import tempfile
 import time
 
-VERSION = '3.2-rc2'
+VERSION = '3.4-rc1'
 STRUCTURE_FIELDS = {
     'geometry_tolerance', 'insunits', 'required_layers', 'editable_layers',
-    'layer_rules', 'bylayer_layers'
+    'layer_rules', 'bylayer_layers', 'modelspace_inventory', 'plottable_layers'
 }
 
 
@@ -30,12 +30,24 @@ def decode_json(raw):
     def finite(token):
         raise ValueError('Non-finite JSON number: ' + token)
 
-    return json.loads(raw, object_pairs_hook=unique, parse_constant=finite)
+    def finite_float(token):
+        value = float(token)
+        if not math.isfinite(value):
+            finite(token)
+        return value
+
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=finite,
+                      parse_float=finite_float)
 
 
 def read_config(path):
     raw = path.read_bytes()
     return decode_json(raw), hashlib.sha256(raw).hexdigest()
+
+
+def fresh_output(output, inputs):
+    return (not output.exists() and not output.is_symlink()
+            and all(output.resolve() != path.resolve() for path in inputs))
 
 
 def status(structure, requirements, has_job):
@@ -154,8 +166,7 @@ def main():
 
     inputs = [args.config, *args.files] + ([args.job] if args.job else [])
     # Includes hardlinks, symlinks, input/config aliases, and existing report paths.
-    if args.output.exists() or args.output.is_symlink() or any(
-            args.output.resolve() == p.resolve() for p in inputs):
+    if not fresh_output(args.output, inputs):
         emit('PREFLIGHT',
              'BLOCKED',
              reason='Output must be a fresh path separate from all inputs')

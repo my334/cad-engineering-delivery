@@ -1,112 +1,105 @@
 """Read native XY-model features; unsupported representations remain reviewable."""
 import math
 import re
-from ezdxf.math import Vec2
-from features import number, point, selected
+from collections import defaultdict
+from ezdxf.math import Vec2, convex_hull_2d, is_convex_polygon_2d
+from service_job import CHECK_FIELDS
+from features import number, selected, visible
+from block_circles import placed_circles
+from plate_clearance import measure_clearance
+from curved_profiles import CURVES, curve_measure, pitch_pattern
+from layer_geometry import isolated_layer, inserted_layers, layer_result, same_loop
+from planar_drawing import outline, measured_dimension, xy_point as xy
 from native_dimensions import RULES as NATIVE_DIMENSION_RULES
 
 
-def visible(doc, entity):
-    layer = doc.layers.get(entity.dxf.layer)
-    return not (layer.is_off() or layer.is_frozen()
-                or entity.dxf.get("invisible", 0))
-
-
-def xy(value):
-    p = point(value)
-    if p.z:
-        raise ValueError("Expected a 2D coordinate")
-    return Vec2(p)
-
-
-def isolated_layer(doc, name, kind):
-    if not isinstance(name, str) or not name.strip():
-        raise ValueError("Missing dedicated layer")
-    entities = [
-        e for e in doc.modelspace()
-        if e.dxf.layer.casefold() == name.casefold()
-    ]
-    unsupported = sorted(
-        {e.dxftype()
-         for e in entities if e.dxftype() != kind})
-    if unsupported:
-        return [], ("NOT_TESTED", {
-            "layer": name,
-            "unsupported_entities": unsupported
-        })
-    return entities, None
-
-
-def hole_group(doc, rule, tol):
-    expected = [(xy(c), number(rule["diameter"], "diameter"))
-                for c in rule["centers"]]
-    if not expected or expected[0][1] <= 0:
+def hole_group(doc, rule, tol, *, by_layer=None, indirect=None, placed=None):
+    centers = [xy(c) for c in rule["centers"]]
+    diameter = number(rule["diameter"], "diameter")
+    if not centers or diameter <= 0:
         raise ValueError("At least one hole and a positive diameter required")
-    for n, (center, _) in enumerate(expected):
-        if any(center.distance(other) <= 2 * tol for other, _ in expected[:n]):
+
+    # A power-of-two cell is at least two tolerances wide. Integer ratios keep
+    # the bucket exact even for subnormal tolerances or large drawing origins.
+    exponent = math.frexp(tol)[1] + 1
+    def cell_coordinate(value):
+        numerator, denominator = value.as_integer_ratio()
+        if exponent >= 0:
+            return numerator // (denominator << exponent)
+        return (numerator << -exponent) // denominator
+
+    buckets = defaultdict(list)
+    def nearby(center, radius):
+        x, y = map(cell_coordinate, center)
+        for i in (x - 1, x, x + 1):
+            for j in (y - 1, y, y + 1):
+                for index in buckets.get((i, j), ()):
+                    if center.distance(centers[index]) <= radius:
+                        yield index
+
+    for index, center in enumerate(centers):
+        if next(nearby(center, 2 * tol), None) is not None:
             raise ValueError("Ambiguous expected centers")
-    circles, error = isolated_layer(doc, rule["layer"], "CIRCLE")
-    if error:
-        return error
-    observed = []
-    for e in circles:
-        if not e.dxf.extrusion.isclose((0, 0, 1)) or abs(e.dxf.center.z) > tol:
-            return "NOT_TESTED", {
-                "handle": e.dxf.handle,
-                "reason": "Non-XY hole"
-            }
-        observed.append(
-            dict(handle=e.dxf.handle,
-                 center=list(Vec2(e.dxf.center)),
-                 diameter=2 * e.dxf.radius,
-                 visible=visible(doc, e)))
+        buckets[tuple(map(cell_coordinate, center))].append(index)
+    layer = rule["layer"].casefold()
+    model = (by_layer.get(layer, ()) if by_layer is not None else
+             [e for e in doc.modelspace() if e.dxf.layer.casefold() == layer])
+    if placed is None:
+        placed = placed_circles(doc, doc.modelspace().query("INSERT"), {layer}, tol)
+    placed_readings, pending = placed
+    unknown = pending.get(layer,set()) | pending.get(None,set())
+    evidence = []
+    for e in model:
+        if e.dxftype() == "INSERT":
+            continue
+        if e.dxftype() != "CIRCLE":
+            return "NOT_TESTED", {"layer":layer, "unsupported_entities":[e.dxftype()]}
+        if (not e.dxf.extrusion.isclose((0, 0, 1)) or abs(e.dxf.center.z) > tol
+                or e.dxf.thickness):
+            return "NOT_TESTED", {"handle":e.dxf.handle, "reason":"Non-XY hole"}
+        evidence.append(dict(handle=e.dxf.handle, center=list(Vec2(e.dxf.center)),
+                             diameter=2 * e.dxf.radius, visible=visible(doc, e)))
+    evidence.extend(placed_readings.get(layer,()))
+    matches_by_center = [[] for _ in centers]
+    extra = []
+    for reading in evidence:
+        center = Vec2(reading["center"])
+        index = next(nearby(center, tol), None)
+        if index is None:
+            extra.append(reading)
+        else:
+            matches_by_center[index].append(reading)
     readings = []
-    used = set()
-    for center, diameter in expected:
-        matches = [o for o in observed if center.distance(o["center"]) <= tol]
-        ok = len(matches) == 1 and abs(
-            matches[0]["diameter"] - diameter) <= tol and matches[0]["visible"]
-        used.update(o["handle"] for o in matches)
-        readings.append(
-            dict(expected_center=list(center),
-                 expected_diameter=diameter,
-                 matches=matches,
-                 passed=ok))
-    extra = [o for o in observed if o["handle"] not in used]
+    for center, matches in zip(centers, matches_by_center):
+        ok = (len(matches) == 1 and abs(matches[0]["diameter"] - diameter) <= tol
+              and matches[0]["visible"])
+        readings.append(dict(expected_center=list(center), expected_diameter=diameter,
+                             matches=matches, passed=ok))
     passed = all(r["passed"] for r in readings) and not extra
-    return ("PASS" if passed else "FAIL"), dict(holes=readings,
-                                                unexpected=extra,
-                                                count=len(circles))
+    detail = dict(holes=readings, unexpected=extra, count=len(evidence))
+    if unknown:
+        detail["unmeasured_blocks"] = sorted(unknown)
+        certified_error = bool(extra) or any(r["matches"] and not r["passed"] for r in readings)
+        return ("FAIL" if certified_error else "NOT_TESTED"), detail
+    return ("PASS" if passed else "FAIL"), detail
 
 
-def same_loop(a, b, tol):
-    if len(a) != len(b):
-        return False
-    for seq in (b, list(reversed(b))):
-        for i, first in enumerate(seq):
-            if a[0].distance(first) <= tol and all(
-                    p.distance(seq[(i + k) % len(seq)]) <= tol
-                    for k, p in enumerate(a)):
-                return True
-    return False
+def bolt_circle(doc, rule, tol, **options):
+    centers, diameter = pitch_pattern(rule, tol)
+    return hole_group(doc, {"centers": [list(c) for c in centers], "diameter": diameter,
+                            "layer": rule["layer"]}, tol, **options)
 
 
-def hatch_polygon(doc, rule, tol):
+def hatch_polygon(doc, rule, tol, *, by_layer=None, indirect=None):
     points = [xy(p) for p in rule["vertices"]]
-    from ezdxf.math import is_convex_polygon_2d
-    if len(points) < 3 or len(
-            set(points)) != len(points) or not is_convex_polygon_2d(
-                points, strict=True):
+    if not is_convex_polygon_2d(points, strict=True):
         raise ValueError("Expected a simple strictly convex polygon")
-    # Reject star polygons: strict convexity also requires each edge to support all vertices on one side.
-    for i, a in enumerate(points):
-        b = points[(i + 1) % len(points)]
-        cross = [(b - a).det(p - a) for k, p in enumerate(points)
-                 if k not in (i, (i + 1) % len(points))]
-        if min(cross) <= 0 <= max(cross):
-            raise ValueError(
-                "Polygon crosses itself or has collinear vertices")
-    es, error = isolated_layer(doc, rule["layer"], "HATCH")
+    # Exact cyclic order on the hull rejects stars, repeated and interior
+    # vertices. Keep the original near-collinearity check above.
+    hull = convex_hull_2d(points)[:-1]
+    if not same_loop(points, hull, 0):
+        raise ValueError("Polygon crosses itself or has duplicate or collinear vertices")
+    es, error = isolated_layer(doc, rule["layer"], "HATCH", by_layer)
     if error:
         return error
     if len(es) != 1:
@@ -148,13 +141,14 @@ def hatch_polygon(doc, rule, tol):
         }
     passed = closed and same_loop(points, actual,
                                   tol) and same_pattern and visible(doc, h)
-    return ("PASS" if passed else "FAIL"), dict(
+    detail = dict(
         handle=h.dxf.handle,
         expected_vertices=[list(v) for v in points],
         actual_vertices=[list(v) for v in actual],
         closed=closed,
         expected_pattern=pattern,
         actual_pattern=actual_pattern)
+    return layer_result(doc, rule["layer"], passed, detail, indirect)
 
 
 def angle_evidence(doc, rule, tol):
@@ -272,11 +266,14 @@ def angle_evidence(doc, rule, tol):
 
 
 RULES = {
-    **NATIVE_DIMENSION_RULES, "circle-pattern":
-    (hole_group, {"layer", "centers", "diameter"}),
-    "hatch-boundary": (hatch_polygon, {"layer", "vertices", "pattern"}),
-    "projection-angle": (angle_evidence, {
-        "front_handle", "plan_handle", "mode", "degrees", "tolerance_deg",
-        "text_handle", "prefix", "suffix", "dimension_handle"
-    })
+    **NATIVE_DIMENSION_RULES,
+    "cut-clearance": (measure_clearance, CHECK_FIELDS["cut-clearance"]),
+    **{kind: (curve_measure, CHECK_FIELDS[kind]) for kind in CURVES},
+    "bolt-circle": (bolt_circle, CHECK_FIELDS["bolt-circle"]),
+    "feature-size": (measured_dimension, CHECK_FIELDS["feature-size"]),
+    "polyline-outline": (outline, CHECK_FIELDS["polyline-outline"]),
+    **{kind: (measured_dimension, CHECK_FIELDS[kind]) for kind in ("linear-size","diameter-size")},
+    "circle-pattern": (hole_group, CHECK_FIELDS["circle-pattern"]),
+    "hatch-boundary": (hatch_polygon, CHECK_FIELDS["hatch-boundary"]),
+    "projection-angle": (angle_evidence, CHECK_FIELDS["projection-angle"]),
 }

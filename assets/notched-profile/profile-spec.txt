@@ -1,0 +1,17 @@
+NP-01 / REV A / planar profile layout / all dimensions in mm
+Datum: lower left corner is (0,0), +X right and +Y up. Model scale 1:1.
+OUT   80 x 50 rectangular envelope with its upper-right 20 x 15 rectangle removed.
+HOLE  Exactly two circular bores of diameter 8. Center coordinates (15,18) and (55,18).
+WIDTH 80 overall horizontal dimension; dimension line y=-18.
+HEIGHT 50 overall vertical dimension; dimension line x=-18.
+STEPX 20 notch width; dimension line y=57.
+STEPY 15 notch depth; dimension line x=89.
+X1    15 from left edge to first center; dimension line y=-8.
+PITCH 40 horizontal center spacing; dimension line y=-8.
+Y1    18 from bottom to left center; dimension line x=-8.
+Y2    18 from bottom to right center; dimension line x=89.
+D1    Native diameter 8 on left circle, pointing through (11.8,15.6).
+D2    Native diameter 8 on right circle, pointing through (51.8,15.6).
+Editable native XY modelspace only: one closed zero-width straight profile, two CIRCLEs,
+ten native DIMENSIONs. No other modelspace objects. The 0.001 mm acceptance epsilon is
+for numerical readback. This example specifies a 2D profile only.

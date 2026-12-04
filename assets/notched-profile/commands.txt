@@ -1,0 +1,6 @@
+Run from the repository root. All outputs must have fresh paths.
+python scripts/draw_from_order.py --source assets/notched-profile/order.json --output profile.dxf
+python scripts/prepare_order.py --source assets/notched-profile/order.json --document assets/notched-profile/profile-spec.txt --structure assets/notched-profile/structure.json --emit baseline --output baseline.json
+python scripts/prepare_order.py --source assets/notched-profile/order.json --document assets/notched-profile/profile-spec.txt --structure assets/notched-profile/structure.json --emit bindings --output bindings.json
+Compare the baseline values to revision A. Record the exact approved baseline SHA256 separately.
+python scripts/deliver.py --source assets/notched-profile/order.json --document assets/notched-profile/profile-spec.txt --baseline baseline.json --baseline-sha256 APPROVED_SHA256 --bindings bindings.json --output report.json profile.dxf
