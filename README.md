@@ -55,3 +55,7 @@ python tests/benchmark_delivery.py ../cad-baseline . --holes 2400 --vertices 0 -
 ## 来源
 
 上游参考与使用范围见 [ATTRIBUTION.md](ATTRIBUTION.md)。
+
+## 许可证
+
+MIT，见 [LICENSE](LICENSE)。上游参考与运行依赖的许可证核实结果见 [ATTRIBUTION.md](ATTRIBUTION.md)。
