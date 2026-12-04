@@ -16,8 +16,7 @@ from planar_drawing import draw_dimension, simple_profile
 from verify_geometry import check
 
 
-def generate(source, output):
-    order, rows = structured_order(source.read_bytes())
+def build_drawing(order, rows):
     requested = [c for row in rows.values() for c in row["checks"]]
     tol = order["geometry_tolerance"]
     check_design(requested, tol)
@@ -75,20 +74,30 @@ def generate(source, output):
                 h.paths.add_polyline_path(c["vertices"], is_closed=True)
     require(requested, "No geometry specified")
     zoom.extents(m)
+    return doc
+
+
+def check_drawing(doc, order, rows):
+    requested = [c for row in rows.values() for c in row["checks"]]
+    report = check(doc, {"checks": requested, "tolerance": order["geometry_tolerance"]})
+    for result in report["checks"]:
+        require(result["status"] == "PASS", str(result))
+    if order.get("scope") == "complete-modelspace":
+        from verify import verify
+        structural = complete_structure(order, rows, {"insunits": order["units"],
+                                                       "geometry_tolerance": order["geometry_tolerance"]})
+        for result in verify(doc, structural)["checks"]:
+            require(result["status"] == "PASS", str(result))
+
+
+def generate(source, output):
+    order, rows = structured_order(source.read_bytes())
+    doc = build_drawing(order, rows)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         stage = Path(tmp) / "candidate.dxf"
         doc.saveas(stage)
-        saved = ezdxf.readfile(stage)
-        report = check(saved, {"checks": requested, "tolerance": order["geometry_tolerance"]})
-        for result in report["checks"]:
-            require(result["status"] == "PASS", str(result))
-        if order.get("scope") == "complete-modelspace":
-            from verify import verify
-            structural = complete_structure(order, rows, {"insunits": order["units"],
-                                                           "geometry_tolerance": order["geometry_tolerance"]})
-            for result in verify(saved, structural)["checks"]:
-                require(result["status"] == "PASS", str(result))
+        check_drawing(ezdxf.readfile(stage), order, rows)
         os.link(stage, output)
 
 
@@ -96,10 +105,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--source", required=True, type=Path)
     ap.add_argument("--output", required=True, type=Path)
+    ap.add_argument("--backend", choices=("ezdxf", "cadplan"), default="ezdxf")
     args = ap.parse_args()
     try:
-        generate(args.source, args.output)
-    except (ValueError, TypeError, KeyError, IndexError, OSError) as exc:
+        if args.backend == "cadplan":
+            from order_cadplan import write_plan
+            write_plan(args.source, args.output)
+        else:
+            require(args.output.suffix.lower() != ".dwg", "For native DWG use the CADPlan backend and run_native_dwg.py")
+            generate(args.source, args.output)
+    except (ValueError, TypeError, KeyError, IndexError, OSError, ImportError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
     return 0

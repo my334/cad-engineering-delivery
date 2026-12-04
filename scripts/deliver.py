@@ -236,7 +236,7 @@ def compile_job(base, rows, binding):
     return compiled
 
 
-def execute(args, report):
+def load_contract(args, report):
     require(
         math.isfinite(args.timeout) and args.timeout > 0, "Invalid timeout")
     base, actual = read_config(args.baseline)
@@ -269,6 +269,11 @@ def execute(args, report):
     report["source_ids"] = list(rows)
     bindings, report["bindings_sha256"] = read_config(args.bindings)
     job = compile_job(base, rows, bindings)
+    return rows, structure, job
+
+
+def execute(args, report):
+    rows, structure, job = load_contract(args, report)
     measured = verify_file(args.drawing, structure, job, args.timeout)
     report["drawing"] = measured
     result = measured["status"]
