@@ -1,0 +1,102 @@
+{
+  "format": "reference-dxf-spec-1",
+  "units": "mm",
+  "view": "1-1 向右剖视",
+  "datum": "侧投影后缘在左 X=140，前缘在右 X=215，底面 Y=0",
+  "reference": {
+    "locator": "第2页第三题",
+    "declared_sha256": "6c4d30a9581cbab679963e8a767649ceb506fed386bfc0c6d86d54ced7d68840"
+  },
+  "requirements": [
+    {
+      "id": "W4",
+      "label": "侧剖面标高 4 的实料宽度",
+      "basis": "derived",
+      "locator": "第 2 页第三题，俯视图左边深度尺寸及正视图三级高度",
+      "kind": "section_width",
+      "layer": "SECTION",
+      "y": 4,
+      "x_window": [
+        135,
+        220
+      ],
+      "expected": 75,
+      "tolerance": 0.01
+    },
+    {
+      "id": "W12",
+      "label": "侧剖面标高 12 的实料宽度",
+      "basis": "derived",
+      "locator": "第 2 页第三题，俯视图左边深度尺寸及正视图三级高度",
+      "kind": "section_width",
+      "layer": "SECTION",
+      "y": 12,
+      "x_window": [
+        135,
+        220
+      ],
+      "expected": 60,
+      "tolerance": 0.01
+    },
+    {
+      "id": "W20",
+      "label": "侧剖面标高 20 的实料宽度",
+      "basis": "derived",
+      "locator": "第 2 页第三题，俯视图左边深度尺寸及正视图三级高度",
+      "kind": "section_width",
+      "layer": "SECTION",
+      "y": 20,
+      "x_window": [
+        135,
+        220
+      ],
+      "expected": 52,
+      "tolerance": 0.01
+    },
+    {
+      "id": "W4L",
+      "label": "标高 4 的实料左界",
+      "basis": "derived",
+      "locator": "第2页，1–1 朝右看；从观察者位置确定近端台阶在投影右方",
+      "kind": "section_left",
+      "layer": "SECTION",
+      "y": 4,
+      "x_window": [
+        135,
+        220
+      ],
+      "expected": 140,
+      "tolerance": 0.01
+    },
+    {
+      "id": "W12L",
+      "label": "标高 12 的实料左界",
+      "basis": "derived",
+      "locator": "第2页，1–1 朝右看；从观察者位置确定近端台阶在投影右方",
+      "kind": "section_left",
+      "layer": "SECTION",
+      "y": 12,
+      "x_window": [
+        135,
+        220
+      ],
+      "expected": 140,
+      "tolerance": 0.01
+    },
+    {
+      "id": "W20L",
+      "label": "标高 20 的实料左界",
+      "basis": "derived",
+      "locator": "第2页，1–1 朝右看；从观察者位置确定近端台阶在投影右方",
+      "kind": "section_left",
+      "layer": "SECTION",
+      "y": 20,
+      "x_window": [
+        135,
+        220
+      ],
+      "expected": 140,
+      "tolerance": 0.01
+    }
+  ]
+}

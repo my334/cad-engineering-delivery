@@ -285,15 +285,7 @@ def execute(args, report):
     ]
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("source", "baseline", "bindings", "output"):
-        parser.add_argument("--" + key, type=Path, required=True)
-    parser.add_argument("--document", type=Path)
-    parser.add_argument("--baseline-sha256", required=True)
-    parser.add_argument("--timeout", type=float, default=20)
-    parser.add_argument("drawing", type=Path)
-    args = parser.parse_args()
+def verification_report(args):
     report = {
         "version":
         VERSION,
@@ -304,17 +296,30 @@ def main():
         "scope":
         "registered source requirements; final release is a separate project decision"
     }
+    try:
+        execute(args, report)
+    except (ValueError, TypeError, KeyError, IndexError, AttributeError,
+            OSError, csv.Error, ImportError) as exc:
+        report.update(status="BLOCKED", reason=str(exc))
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in ("source", "baseline", "bindings", "output"):
+        parser.add_argument("--" + key, type=Path, required=True)
+    parser.add_argument("--document", type=Path)
+    parser.add_argument("--baseline-sha256", required=True)
+    parser.add_argument("--timeout", type=float, default=20)
+    parser.add_argument("drawing", type=Path)
+    args = parser.parse_args()
     inputs = [args.source, args.baseline, args.bindings, args.drawing
               ] + ([args.document] if args.document else [])
     if not fresh_output(args.output, inputs):
         print("Output must be a new file distinct from inputs",
               file=sys.stderr)
         return 2
-    try:
-        execute(args, report)
-    except (ValueError, TypeError, KeyError, IndexError, AttributeError,
-            OSError, csv.Error, ImportError) as exc:
-        report.update(status="BLOCKED", reason=str(exc))
+    report = verification_report(args)
     try:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         publish(args.output, report)

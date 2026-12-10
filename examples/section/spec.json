@@ -1,0 +1,66 @@
+{
+  "format": "reference-dxf-spec-1",
+  "view": "2-2 剖面",
+  "datum": "立面左下为原点，向右 X，向上为标高",
+  "units": "mm",
+  "reference": {
+    "locator": "第12页图4-2",
+    "declared_sha256": "0263c390a46b45458592525d8f4fb1db8ac96a7f6ac0bd0315c38dbf4c1f9742"
+  },
+  "requirements": [
+    {
+      "id": "S01",
+      "label": "右墙厚度",
+      "kind": "section_width",
+      "expected": 5,
+      "tolerance": 0.01,
+      "basis": "derived",
+      "locator": "既有剖面示例材料区间，标高 40 mm",
+      "layer": "轮廓线",
+      "y": 40,
+      "x_window": [
+        145,
+        165
+      ]
+    },
+    {
+      "id": "S02",
+      "label": "右墙左边界 X",
+      "kind": "section_left",
+      "expected": 152,
+      "tolerance": 0.01,
+      "basis": "derived",
+      "locator": "既有剖面示例材料区间，标高 40 mm",
+      "layer": "轮廓线",
+      "y": 40,
+      "x_window": [
+        145,
+        165
+      ]
+    },
+    {
+      "id": "S03",
+      "label": "图名中心 X",
+      "kind": "text_x",
+      "expected": 86.5,
+      "tolerance": 0.01,
+      "basis": "derived",
+      "locator": "既有复绘版图名布局约定，非题面明示尺寸",
+      "layer": "文字",
+      "text": "2-2剖面图",
+      "alignment": "MIDDLE_CENTER"
+    },
+    {
+      "id": "S04",
+      "label": "图名纵坐标",
+      "kind": "text_y",
+      "expected": -15,
+      "tolerance": 0.01,
+      "basis": "derived",
+      "locator": "既有复绘版图名布局约定，非题面明示尺寸",
+      "layer": "文字",
+      "text": "2-2剖面图",
+      "alignment": "MIDDLE_CENTER"
+    }
+  ]
+}

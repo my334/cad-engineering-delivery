@@ -1,7 +1,7 @@
 interface:
-  display_name: CAD 工程交付复核
-  short_description: 按独立需求基线绘制、核对和交付可编辑工程 DXF 图纸与逐项证据
-  default_prompt: 使用 $cad-engineering-delivery，按原始要求检查最终图纸，列明逐项证据与阻塞项。
+  display_name: CAD 制图与工程验收
+  short_description: 从参考图或订单绘制可编辑 DXF，预览成图并按独立基线逐项核对
+  default_prompt: 使用 $cad-engineering-delivery，按参考图或订单绘制和回读 DXF；有独立基线时核对最终图纸，列出逐项实测与待审项。
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
 policy:

@@ -21,3 +21,7 @@
 - `assets/icon.svg` 为技能界面图标。
 
 3.2 RC1 uses ezdxf 1.4.5 native geometry and stored dimension graphics. The checks and order-entry code in this revision were written for this project. The independent source register and verification matrix follow the engineering concepts described in https://strictdoc.readthedocs.io/en/stable/ and https://www.nasa.gov/reference/system-engineering-handbook-appendix/. Exact-count checks draw on the distinction between applicability and requirements in https://github.com/buildingSMART/IDS. This DXF feature schema is project-specific; it does not import or execute StrictDoc or IFC IDS.
+
+## 3.6 RC1 参考图工作流
+
+PDF 取证、分题绘制与检查、示例和回归用例整合自用户提供并在本次工作区迭代的 reference-dxf-drafting 0.2.1。轻量包保留题面来源和摘要。制作 PNG 预览与字体回退使用独立安装的 PyMuPDF、fontTools、Pillow，具体发行条款随各依赖提供。

@@ -1,8 +1,28 @@
 # cad-engineering-delivery
 
-CAD 工程绘图与交付核验的 Agent Skill（版本 3.5 RC1）。
+一个 Skill 完成参考图复绘、参数订单建图和工程验收。当前版本 **3.6 RC1**。从 Skill 宿主加载本目录的 SKILL.md。运行统一出图入口需要 Python 3.12 和 requirements.txt 中的依赖。
 
-用于明确要求独立需求基线和交付证据的工程制图与审图：绘制可编辑 DXF，按原始要求逐项核对孔位孔径、填充边界、投影角度、标注与跨视图特征，定位超差和漏验。
+## 从参考图或订单出图
+
+从仓库根目录执行。第二、三条命令分别重建建筑侧剖面和机械安装板，每次指定新的输出目录。
+
+```sh
+python -m pip install -r requirements.txt
+python scripts/draft.py examples/side-projection section-v1
+python scripts/draft.py assets/rounded-mount/order.json plate-v1
+```
+
+在输出目录打开 drawing.dxf 和 preview.png。report.json 记录生成路线、成品摘要、实际检查与预览字体。参考图流程支持旋转页裁取、剖面材料区、文字锚点和左右镜像检查。编写新题脚本及 spec.json 时，参见[参考图制图](references/reference-drafting.md)。
+
+## 发布前在同一份 DXF 上做独立工程验收
+
+下面命令使用随包夹具的原始设计、冻结基线和预存摘要。实际项目使用对应设计修订的独立摘要。若基线绑定了原件，传入对应的 --document。
+
+```sh
+python scripts/draft.py assets/engineering-example/order.json fixture-v1 --baseline assets/engineering-example/baseline.json --baseline-sha256 2ec9238a997fd60df2d0bd03c67285f798ea65f83bc2aa1ff7e99e96ca8f4030 --document assets/engineering-example/design.txt --bindings assets/engineering-example/bindings.json
+```
+
+对分题脚本使用相同参数，把位置参数中的订单文件改为本题作业目录，并追加 `--source 源需求清单`。两条路线都调用 deliver.py 的同一个验收实现。report.json 的 engineering 字段保留基线摘要、每项判定、工程状态及被测 DXF 的摘要。未提供契约时该字段为 null。发现超差、基线不匹配或待审项时停止发布，在同级失败报告中保留原因。已有 DXF 可继续单独运行 deliver.py，其退出码和逐项报告接口沿用之前的约定。[工程证据说明](references/engineering.md)
 
 ## 3.5 RC1 更新说明
 
@@ -42,7 +62,7 @@ CAD 工程绘图与交付核验的 Agent Skill（版本 3.5 RC1）。
 ## 测试
 
 ```bash
-pip install ezdxf
+python -m pip install -r requirements.txt
 python -m unittest discover -s tests
 ```
 
