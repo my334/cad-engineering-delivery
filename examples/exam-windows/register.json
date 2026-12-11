@@ -1,0 +1,51 @@
+{
+  "format": "opening-register-1",
+  "sheet": "第3页三层平面图，图下侧四个外窗，按从左至右次序",
+  "image_sha256": "1af8ee77a06ac4f63bb4d58b91ef6cd65dce52c34108d78514a9a77f52602a00",
+  "units": 4,
+  "origin": [
+    -723.1040564373898,
+    2277.9541446208113
+  ],
+  "units_per_pixel": 11.757789535567314,
+  "tolerance_px": 2,
+  "layers": {
+    "door": "DOOR",
+    "window": "WINDOW"
+  },
+  "openings": [
+    {
+      "id": "W1",
+      "kind": "window",
+      "pixel": [
+        189,
+        66
+      ]
+    },
+    {
+      "id": "W2",
+      "kind": "window",
+      "pixel": [
+        495,
+        194
+      ]
+    },
+    {
+      "id": "W3",
+      "kind": "window",
+      "pixel": [
+        852,
+        194
+      ]
+    },
+    {
+      "id": "W4",
+      "kind": "window",
+      "pixel": [
+        1158,
+        66
+      ]
+    }
+  ],
+  "pending_review": []
+}

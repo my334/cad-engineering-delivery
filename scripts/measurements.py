@@ -1,6 +1,9 @@
 """Independent model-space measurements for optional per-job specifications."""
 import math
 
+from features import view_edge, visible
+from engineering_features import check_pattern_definition
+
 
 def number(value, name):
     if type(value) not in (int, float) or not math.isfinite(value):
@@ -17,7 +20,7 @@ def measure(model, rule):
         lo, hi = (number(x, "probe x") for x in rule["x_window"])
         xs = []
         for edge in model.query("LINE"):
-            if edge.dxf.layer != layer:
+            if edge.dxf.layer.casefold() != layer.casefold() or not visible(model.doc, edge):
                 continue
             a, b = edge.dxf.start, edge.dxf.end
             if min(a.y, b.y) <= y < max(a.y, b.y):
@@ -29,7 +32,7 @@ def measure(model, rule):
         return max(xs) - min(xs) if kind == "section_width" else min(xs)
     if kind in {"text_x", "text_y"}:
         labels = [e for e in model.query("TEXT")
-                  if e.dxf.layer == layer and e.dxf.text == rule["text"]]
+                  if e.dxf.layer.casefold() == layer.casefold() and e.dxf.text == rule["text"] and visible(model.doc, e)]
         if len(labels) != 1:
             raise ValueError(f"应有一个匹配图名，实际 {len(labels)} 个")
         align, point, _ = labels[0].get_placement()
@@ -57,6 +60,27 @@ def evaluate(doc, spec, rows):
         row["passed"] = False
         if rule["basis"] == "unresolved":
             row["message"] = f"{rule['label']}：待核实"
+            continue
+        if rule["kind"] == "hatch_pattern":
+            matches = [h for h in doc.modelspace().query("HATCH")
+                       if h.dxf.layer.casefold() == rule["layer"].casefold()]
+            status, detail = "FAIL", {"count": len(matches)}
+            if len(matches) == 1:
+                h = matches[0]
+                name = rule["pattern"].upper()
+                if (h.dxf.pattern_name.upper() == name and visible(doc, h)
+                        and not h.dxf.solid_fill and not h.gradient and h.pattern):
+                    status, detail = check_pattern_definition(doc, h, name)
+            row.update(passed=status == "PASS", status=status, detail=detail,
+                       expected_pattern=rule["pattern"], message=f"{rule['label']}：{status}")
+            continue
+        if rule["kind"] == "visible_edge":
+            tol = number(rule["tolerance"], "tolerance")
+            status, detail = view_edge(doc, {"origin": [0, 0], "x_axis": [1, 0], "layers": [rule["layer"]],
+                                             "a": rule["a"], "b": rule["b"]}, tol)
+            row.update(passed=status == "PASS", status=status, detail=detail, tolerance=tol,
+                       expected_endpoints=[rule["a"], rule["b"]], unit="mm",
+                       message=f"{rule['label']}：{status}")
             continue
         target = number(rule["expected"], "expected")
         tol = number(rule["tolerance"], "tolerance")

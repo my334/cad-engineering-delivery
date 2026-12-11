@@ -24,6 +24,15 @@
       "tolerance": 0.01
     },
     {
+      "id": "MATERIAL-HATCH",
+      "label": "剖面材料填充及线族",
+      "kind": "hatch_pattern",
+      "basis": "derived",
+      "locator": "第 2 页第三题，混凝土材料符号及示例选用的 AR-CONC",
+      "layer": "CONCRETE",
+      "pattern": "AR-CONC"
+    },
+    {
       "id": "W12",
       "label": "侧剖面标高 12 的实料宽度",
       "basis": "derived",
@@ -97,6 +106,639 @@
       ],
       "expected": 140,
       "tolerance": 0.01
+    },
+    {
+      "id": "FRONT-ROOF",
+      "label": "正视图右侧斜顶",
+      "basis": "derived",
+      "locator": "第 2 页第三题正视图，标高 48 至 68 的斜边；与俯视图右端 23 对应",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        46,
+        48
+      ],
+      "b": [
+        83,
+        68
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PLAN-STEP",
+      "label": "俯视图前缘后 15 mm 处台阶",
+      "basis": "derived",
+      "locator": "第2页第三题俯视图，深度 15 处由左缘至 X=53 的完整踏步线",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        0,
+        -100
+      ],
+      "b": [
+        53,
+        -100
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV01",
+      "label": "正视实线第1段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        53,
+        8
+      ],
+      "b": [
+        53,
+        0
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV02",
+      "label": "正视实线第2段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        46,
+        32
+      ],
+      "b": [
+        38,
+        32
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV04",
+      "label": "正视实线第4段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        46,
+        48
+      ],
+      "b": [
+        38,
+        48
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV05",
+      "label": "正视实线第5段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        46,
+        48
+      ],
+      "b": [
+        46,
+        8
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV06",
+      "label": "正视实线第6段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        38,
+        48
+      ],
+      "b": [
+        38,
+        8
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV07",
+      "label": "正视实线第7段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        83,
+        68
+      ],
+      "b": [
+        106,
+        68
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV08",
+      "label": "正视实线第8段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        106,
+        68
+      ],
+      "b": [
+        106,
+        0
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV09",
+      "label": "正视实线第9段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        0,
+        0
+      ],
+      "b": [
+        0,
+        24
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV10",
+      "label": "正视实线第10段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        0,
+        24
+      ],
+      "b": [
+        38,
+        24
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV11",
+      "label": "正视实线第11段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        0,
+        16
+      ],
+      "b": [
+        38,
+        16
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV12",
+      "label": "正视实线第12段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        0,
+        8
+      ],
+      "b": [
+        53,
+        8
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FV13",
+      "label": "正视实线第13段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        0,
+        0
+      ],
+      "b": [
+        106,
+        0
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV01",
+      "label": "俯视实线第1段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        83,
+        -40
+      ],
+      "b": [
+        83,
+        -85
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV02",
+      "label": "俯视实线第2段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        68,
+        -40
+      ],
+      "b": [
+        68,
+        -77
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV03",
+      "label": "俯视实线第3段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        53,
+        -40
+      ],
+      "b": [
+        53,
+        -77
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV04",
+      "label": "俯视实线第4段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        0,
+        -92
+      ],
+      "b": [
+        38,
+        -92
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV05",
+      "label": "俯视实线第5段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        106,
+        -77
+      ],
+      "b": [
+        38,
+        -77
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV06",
+      "label": "俯视实线第6段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        38,
+        -77
+      ],
+      "b": [
+        38,
+        -107
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV07",
+      "label": "俯视实线第7段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        38,
+        -107
+      ],
+      "b": [
+        46,
+        -107
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV08",
+      "label": "俯视实线第8段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        46,
+        -107
+      ],
+      "b": [
+        46,
+        -100
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV09",
+      "label": "俯视实线第9段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        0,
+        -40
+      ],
+      "b": [
+        0,
+        -115
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV10",
+      "label": "俯视实线第10段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        0,
+        -115
+      ],
+      "b": [
+        53,
+        -115
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV11",
+      "label": "俯视实线第11段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        53,
+        -115
+      ],
+      "b": [
+        53,
+        -100
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV13",
+      "label": "俯视实线第13段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        46,
+        -77
+      ],
+      "b": [
+        46,
+        -100
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV14",
+      "label": "俯视实线第14段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        38,
+        -85
+      ],
+      "b": [
+        106,
+        -85
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV15",
+      "label": "俯视实线第15段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        106,
+        -85
+      ],
+      "b": [
+        106,
+        -40
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "PV16",
+      "label": "俯视实线第16段",
+      "basis": "derived",
+      "locator": "第2页第三题，两已知视图原生实线端点，名义坐标由题注尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "VIEWS",
+      "a": [
+        106,
+        -40
+      ],
+      "b": [
+        0,
+        -40
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FH01",
+      "label": "正视虚线第1段",
+      "basis": "derived",
+      "locator": "第2页第三题，正视图虚线段按端点归并，位置按投影及尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "HIDDEN",
+      "a": [
+        83,
+        48
+      ],
+      "b": [
+        106,
+        48
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FH02",
+      "label": "正视虚线第2段",
+      "basis": "derived",
+      "locator": "第2页第三题，正视图虚线段按端点归并，位置按投影及尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "HIDDEN",
+      "a": [
+        83,
+        40
+      ],
+      "b": [
+        83,
+        48
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FH03",
+      "label": "正视虚线第3段",
+      "basis": "derived",
+      "locator": "第2页第三题，正视图虚线段按端点归并，位置按投影及尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "HIDDEN",
+      "a": [
+        68,
+        40
+      ],
+      "b": [
+        83,
+        40
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FH04",
+      "label": "正视虚线第4段",
+      "basis": "derived",
+      "locator": "第2页第三题，正视图虚线段按端点归并，位置按投影及尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "HIDDEN",
+      "a": [
+        68,
+        32
+      ],
+      "b": [
+        68,
+        40
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FH05",
+      "label": "正视虚线第5段",
+      "basis": "derived",
+      "locator": "第2页第三题，正视图虚线段按端点归并，位置按投影及尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "HIDDEN",
+      "a": [
+        53,
+        32
+      ],
+      "b": [
+        68,
+        32
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FH06",
+      "label": "正视虚线第6段",
+      "basis": "derived",
+      "locator": "第2页第三题，正视图虚线段按端点归并，位置按投影及尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "HIDDEN",
+      "a": [
+        53,
+        24
+      ],
+      "b": [
+        53,
+        32
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FH07",
+      "label": "正视虚线第7段",
+      "basis": "derived",
+      "locator": "第2页第三题，正视图虚线段按端点归并，位置按投影及尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "HIDDEN",
+      "a": [
+        38,
+        24
+      ],
+      "b": [
+        53,
+        24
+      ],
+      "tolerance": 0.01
+    },
+    {
+      "id": "FH08",
+      "label": "正视虚线第8段",
+      "basis": "derived",
+      "locator": "第2页第三题，正视图虚线段按端点归并，位置按投影及尺寸链配准",
+      "kind": "visible_edge",
+      "layer": "HIDDEN",
+      "a": [
+        46,
+        0
+      ],
+      "b": [
+        46,
+        8
+      ],
+      "tolerance": 0.01
     }
+  ],
+  "pending_review": [
+    "剖后可见边按两投影推定。原题未附标准 W 剖视答案。",
+    "剖后中实线按色名使用 ACI 5，题面同时印有色号 7，待确认。"
   ]
 }

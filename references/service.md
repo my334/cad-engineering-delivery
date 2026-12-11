@@ -23,6 +23,6 @@
 
 同名特征跨视图厚度采用 shared_span。指定独立目标 measurement 和 views，例如 `[{"name":"front","handles":["A","B"]},{"name":"top","handles":["D","E"]}]`。每对为同一视图、同一 XY 平面上的两条平行边，沿线方向须有共同覆盖。规则回读边距，核对每视图与目标以及视图间最大差值。对两视图都错成同一宽度也会失败。该规则适用于上述直边，不推断曲面或整套三维拓扑。
 
-已确认参考棱线采用 view_edge。给 layers、项目配准 origin、单位向量 x_axis、视图局部坐标 a 和 b。handedness 默认 1，取 -1 表示镜像坐标。规则检查指定层上原生 LINE 和轻量多段线直段在要求区间内的连续覆盖，不枚举多画边或块中全部几何。方向/坡度通过局部端点体现。presence 为 required（默认）时要求覆盖，为 absent 时禁止指定区间上的共线线段；可组合一条应有、一条禁有，识别旧斜线仍叠加的修复。尚待确定的边形状在 requirements 中保留 open_question。
+已确认参考棱线采用 view_edge。给 layers、项目配准 origin、单位向量 x_axis、视图局部坐标 a 和 b。handedness 默认 1，取 -1 表示镜像坐标。规则在模型空间坐标中检查指定有效图层的可见 LINE 和轻量多段线直段，处理普通嵌套块、阵列、变换与层 0 继承。裁剪块、外部参照或未解析的相关实体进入待审。方向/坡度通过局部端点体现。presence 为 required（默认）时要求覆盖，为 absent 时禁止指定区间上的共线线段；可组合一条应有、一条禁有，识别旧斜线仍叠加的修复。尚待确定的边形状在 requirements 中保留 open_question。
 
 PASS_DECLARED_SCOPE 代表本单已列且已绑定的要求全部通过。PARTIAL_PASS 仅表示结构入口通过；二者退出码 0，业务端必须读取 status。FAILED（1）表示可判定的缺陷，BLOCKED（2）表示配置、运行或文件障碍，REVIEW_REQUIRED（3）表示未决依据或未支持的检查。失败与待审可同时存在，逐项查看 requirements。重要要求若未编入任务单，程序无法发现该遗漏。独立复核与桌面联动按订单约定执行。

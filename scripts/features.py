@@ -1,7 +1,8 @@
 """Measure explicitly contracted, model-space features in a saved DXF."""
 import math
 import re
-from ezdxf.math import Vec3
+from ezdxf.math import Matrix44, Vec3
+from ezdxf.xclip import XClip
 from geometry import segment_check
 
 from service_job import number
@@ -22,8 +23,9 @@ def selected(doc, handle, kind):
     return entity
 
 
-def visible(doc, entity):
-    layer = doc.layers.get(entity.dxf.layer)
+def visible(doc, entity, inherited=None):
+    name = entity.dxf.layer
+    layer = doc.layers.get(inherited if name == "0" and inherited else name)
     return not (layer.is_off() or layer.is_frozen() or entity.dxf.get("invisible", 0))
 
 
@@ -91,10 +93,10 @@ def dimension_display(entity,
                   display_tolerance=dt)
     if graphics is None:
         graphics = entity.virtual_entities()
-    texts = [
-        e.plain_text() if e.dxftype() == 'MTEXT' else e.dxf.text
-        for e in graphics if e.dxftype() in ('TEXT', 'MTEXT')
-    ]
+    labels = [e for e in graphics if e.dxftype() in ("TEXT", "MTEXT")]
+    texts = [e.plain_text() for e in labels]
+    if any(not visible(entity.doc, label, entity.dxf.layer) for label in labels):
+        return "FAIL", {**detail, "stored_text": texts, "reason": "Saved dimension label is hidden"}
     detail['stored_text'] = texts
     if not geometry_ok or abs(
             measured -
@@ -183,26 +185,76 @@ def shared_span(doc, rule, tol):
                 'view': name,
                 'reason': 'Requires a common XY view plane'
             }
+        if not all(visible(doc, edge) for edge in pair):
+            return "FAIL", {"view": name, "reason": "Hidden boundary LINE"}
         u = (q - p).normalize()
-        lo, hi = sorted([(a - p).dot(u), (b - p).dot(u)])
-        overlap = min(p.distance(q), hi) - max(0., lo)
-        parallel_error = (b - a).cross(u).magnitude
-        width = (a - p).cross(u).magnitude
-        ok = parallel_error <= tol and overlap > tol and abs(width -
-                                                             target) <= tol
-        readings.append(
-            dict(view=name,
-                 handles=handles,
-                 width=width,
-                 parallel_error=parallel_error,
-                 projected_overlap=overlap,
-                 within_tolerance=ok))
-    spread = max(x['width'] for x in readings) - min(x['width']
-                                                     for x in readings)
+        ta, tb = (a - p).dot(u), (b - p).dot(u)
+        lo, hi = max(0., min(ta, tb)), min(p.distance(q), max(ta, tb))
+        if hi - lo <= tol:
+            return "FAIL", {"view": name, "reason": "No common measurement interval"}
+        normal = Vec3(-u.y, u.x, 0).normalize()
+        ha, hb = (a-p).dot(normal), (b-p).dot(normal)
+        heights = [ha + (hb-ha) * ((t-ta)/(tb-ta)) for t in (lo, hi)]
+        widths = [abs(h) for h in heights]
+        parallel_error = (b-a).cross(u).magnitude
+        ok = (heights[0] * heights[1] > 0 and parallel_error <= tol
+              and all(abs(w-target) <= tol + 4*math.ulp(target) for w in widths))
+        readings.append(dict(view=name, handles=handles,
+                             width=sum(widths)/2, endpoint_widths=widths,
+                             parallel_error=parallel_error, projected_overlap=hi-lo,
+                             within_tolerance=ok))
+    all_widths = [w for r in readings for w in r["endpoint_widths"]]
+    spread = max(all_widths) - min(all_widths)
     return ('PASS' if all(x['within_tolerance'] for x in readings)
-            and spread <= tol else 'FAIL'), dict(expected=target,
+            and spread <= tol + 4*math.ulp(target) else 'FAIL'), dict(expected=target,
                                                  view_spread=spread,
                                                  views=readings)
+
+
+def visible_view_lines(doc, names):
+    """Read straight edges in WCS and retain uncertainty about unsupported placements."""
+    lines, unknown = [], set()
+
+    def walk(entities, inherited, transform, ancestors):
+        for e in entities:
+            layer = e.dxf.layer.casefold()
+            if layer == "0":
+                layer = inherited
+            if not visible(doc, e, inherited):
+                continue
+            kind = e.dxftype()
+            if kind == "INSERT":
+                name = e.dxf.name.casefold()
+                block = doc.blocks.get(name)
+                if (block is None or block.block.is_xref or block.block.is_xref_overlay
+                        or name in ancestors or name.startswith("*u")
+                        or (e.has_extension_dict and XClip(e).has_clipping_path and XClip(e).is_clipping_enabled)):
+                    unknown.add(name)
+                    continue
+                if ((e.dxf.row_count > 1 and not e.dxf.row_spacing)
+                        or (e.dxf.column_count > 1 and not e.dxf.column_spacing)):
+                    unknown.add(name)
+                    continue
+                placements = e.multi_insert() if e.mcount > 1 else (e,)
+                for ref in placements:
+                    walk(block, layer, ref.matrix44() @ transform, ancestors | {name})
+            elif layer in names:
+                if kind in ("LINE", "LWPOLYLINE"):
+                    segments = (e,) if kind == "LINE" else e.virtual_entities()
+                    for edge in segments:
+                        if edge.dxftype() == "LINE":
+                            if ancestors:
+                                placed = edge.copy()
+                                placed.transform(transform)
+                                placed.dxf.handle = e.dxf.handle
+                                lines.append(placed)
+                            else:
+                                lines.append(edge)
+                elif kind in ("POLYLINE", "SPLINE", "XLINE", "RAY", "ACAD_PROXY_ENTITY"):
+                    unknown.add(kind)
+
+    walk(doc.modelspace(), "0", Matrix44(), set())
+    return lines, sorted(unknown)
 
 
 def view_edge(doc, rule, tol):
@@ -234,16 +286,7 @@ def view_edge(doc, rule, tol):
     names = {s.casefold() for s in layers}
     missing = names - {layer.dxf.name.casefold() for layer in doc.layers}
     if missing: return 'FAIL', {'missing_layers': sorted(missing)}
-    lines = []
-    unsupported = set()
-    for e in doc.modelspace():
-        if e.dxf.layer.casefold() not in names: continue
-        if e.dxftype() == 'LINE': lines.append(e)
-        elif e.dxftype() == 'LWPOLYLINE':
-            lines.extend(s for s in e.virtual_entities()
-                         if s.dxftype() == 'LINE')
-        elif e.dxftype() in ('INSERT', 'POLYLINE', 'SPLINE', 'XLINE', 'RAY'):
-            unsupported.add(e.dxftype())
+    lines, unsupported = visible_view_lines(doc, names)
     detail = segment_check(lines, a, b, tol, 'continuous')
     if presence == 'absent':
         if detail['pieces']:
@@ -254,7 +297,7 @@ def view_edge(doc, rule, tol):
         if unsupported:
             return 'NOT_TESTED', {'unsupported_on_layers': sorted(unsupported)}
         return 'PASS', {'pieces': 0, 'expected': 'absent'}
-    if not detail['pass'] and unsupported:
+    if unsupported:
         return 'NOT_TESTED', {
             **detail, 'unsupported_on_layers': sorted(unsupported)
         }

@@ -77,9 +77,15 @@ def build_drawing(order, rows):
     return doc
 
 
-def check_drawing(doc, order, rows):
+def check_drawing(doc, order, rows, measurements=None):
     requested = [c for row in rows.values() for c in row["checks"]]
     report = check(doc, {"checks": requested, "tolerance": order["geometry_tolerance"]})
+    if measurements is not None:
+        readings = {r["id"]: r for r in report["checks"]}
+        for row in rows.values():
+            for rule in row["checks"]:
+                measurements.append(dict(requirement_id=row["id"], kind=rule["kind"],
+                                         **readings[rule["id"]]))
     for result in report["checks"]:
         require(result["status"] == "PASS", str(result))
     if order.get("scope") == "complete-modelspace":
@@ -90,14 +96,15 @@ def check_drawing(doc, order, rows):
             require(result["status"] == "PASS", str(result))
 
 
-def generate(source, output):
+def generate(source, output, *, measurements=None):
+    require(output.suffix.lower() == ".dxf", "DXF output requires the .dxf extension")
     order, rows = structured_order(source.read_bytes())
     doc = build_drawing(order, rows)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         stage = Path(tmp) / "candidate.dxf"
         doc.saveas(stage)
-        check_drawing(ezdxf.readfile(stage), order, rows)
+        check_drawing(ezdxf.readfile(stage), order, rows, measurements)
         os.link(stage, output)
 
 

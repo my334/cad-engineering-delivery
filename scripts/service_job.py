@@ -26,6 +26,15 @@ CHECK_FIELDS = {
 }
 
 
+OPTIONAL_FIELDS = {
+    "dimension": {"display"},
+    "view_edge": {"handedness", "presence"},
+    "radius-dimension": {"display"},
+    "angular-dimension": {"display"},
+    "projection-angle": {"text_handle", "dimension_handle", "prefix", "suffix"},
+}
+
+
 def number(value, name):
     if type(value) not in (int, float) or not -sys.float_info.max <= value <= sys.float_info.max:
         raise ValueError(f"{name} must be a finite number")
@@ -57,6 +66,12 @@ def validate(job):
             raise ValueError("Each check needs a kind")
         if kind in CHECK_FIELDS and set(check) - CHECK_FIELDS[kind] - {'id', 'kind'}:
             raise ValueError("Unknown field on " + check['id'])
+        if kind in CHECK_FIELDS:
+            missing = CHECK_FIELDS[kind] - OPTIONAL_FIELDS.get(kind, set()) - check.keys()
+            if kind == "projection-angle" and "text_handle" in check:
+                missing.update({"prefix", "suffix"} - check.keys())
+            if missing:
+                raise ValueError(f"{check['id']}: missing {', '.join(sorted(missing))}")
     for r in job['requirements']:
         if set(r) - {'id', 'source',
                      'checks', 'open_question'} or not isinstance(

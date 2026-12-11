@@ -2,6 +2,7 @@
 import math
 import re
 from collections import defaultdict
+from ezdxf.tools.pattern import ISO_PATTERN, IMPERIAL_PATTERN, scale_pattern
 from ezdxf.math import Vec2, convex_hull_2d, is_convex_polygon_2d
 from service_job import CHECK_FIELDS
 from features import number, selected, visible
@@ -86,8 +87,53 @@ def hole_group(doc, rule, tol, *, by_layer=None, indirect=None, placed=None):
 
 def bolt_circle(doc, rule, tol, **options):
     centers, diameter = pitch_pattern(rule, tol)
-    return hole_group(doc, {"centers": [list(c) for c in centers], "diameter": diameter,
-                            "layer": rule["layer"]}, tol, **options)
+    state, detail = hole_group(doc, {"centers": [list(c) for c in centers], "diameter": diameter,
+                                      "layer": rule["layer"]}, tol, **options)
+    if state != "PASS":
+        return state, detail
+    origin = xy(rule["center"])
+    pitch = rule["pitch_diameter"]
+    diameters = [2 * origin.distance(Vec2(h["matches"][0]["center"])) for h in detail["holes"]]
+    detail.update(expected_pitch_diameter=pitch, measured_pitch_diameters=diameters)
+    ok = all(abs(d-pitch) <= tol + 4*math.ulp(pitch) for d in diameters)
+    return ("PASS" if ok else "FAIL"), detail
+
+
+def check_pattern_definition(doc, hatch, name):
+    library = ISO_PATTERN if doc.header.get("$MEASUREMENT", 1) else IMPERIAL_PATTERN
+    if name not in library or hatch.dxf.pattern_double:
+        return "NOT_TESTED", {"reason": "Custom or doubled pattern needs an independent definition"}
+    expected = scale_pattern(library[name], hatch.dxf.pattern_scale, hatch.dxf.pattern_angle)
+    lines = list(hatch.pattern.lines)
+    detail = {"expected_family_angles": [r[0] for r in expected],
+              "saved_family_angles": [line.angle for line in lines]}
+    if len(lines) != len(expected):
+        return "FAIL", detail
+    # The order of the line families has no effect on a fill. Allow a common
+    # translation of the pattern origin, and arbitrary phase for one solid family.
+    def same(actual, row):
+        angle, _, offset, dashes = row
+        delta = (actual.angle - angle + 180) % 360 - 180
+        direction = Vec2.from_deg_angle(angle)
+        if not dashes and not actual.dash_length_items:
+            return (abs((delta + 90) % 180 - 90) < 1e-7 and
+                    math.isclose(abs(direction.det(actual.offset)), abs(direction.det(Vec2(offset))),
+                                 rel_tol=1e-7, abs_tol=1e-9))
+        return (abs(delta) < 1e-7 and actual.offset.isclose(offset, rel_tol=1e-7, abs_tol=1e-9)
+                and len(dashes) == len(actual.dash_length_items)
+                and all(math.isclose(x, y, rel_tol=1e-7, abs_tol=1e-9)
+                        for x, y in zip(dashes, actual.dash_length_items)))
+
+    shifts = []
+    for row in expected:
+        match = next((i for i, line in enumerate(lines) if same(line, row)), None)
+        if match is None:
+            return "FAIL", detail
+        line = lines.pop(match)
+        shifts.append(line.base_point - Vec2(row[1]))
+    if any(not shift.isclose(shifts[0], abs_tol=1e-8, rel_tol=1e-9) for shift in shifts):
+        return "NOT_TESTED", {**detail, "reason": "Pattern line origins require phase verification"}
+    return "PASS", detail
 
 
 def hatch_polygon(doc, rule, tol, *, by_layer=None, indirect=None):
@@ -148,6 +194,11 @@ def hatch_polygon(doc, rule, tol, *, by_layer=None, indirect=None):
         closed=closed,
         expected_pattern=pattern,
         actual_pattern=actual_pattern)
+    if passed and pattern != "SOLID":
+        state, family_detail = check_pattern_definition(doc, h, pattern)
+        detail.update(family_detail)
+        if state != "PASS":
+            return state, detail
     return layer_result(doc, rule["layer"], passed, detail, indirect)
 
 
@@ -241,10 +292,8 @@ def angle_evidence(doc, rule, tol):
             }
         measurements = []
         for d in related:
-            labels = [
-                v.plain_text() for v in d.virtual_entities()
-                if v.dxftype() in ("TEXT", "MTEXT")
-            ]
+            labels = [v.plain_text() for v in d.virtual_entities()
+                      if v.dxftype() in ("TEXT", "MTEXT") and visible(doc, v, d.dxf.layer)]
             match = re.fullmatch(r'([0-9]+(?:\.[0-9]+)?)°',
                                  labels[0]) if len(labels) == 1 else None
             ok = (visible(doc, d) and d.dxf.get("text", "") in ("", "<>")

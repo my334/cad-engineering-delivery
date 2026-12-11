@@ -24,6 +24,15 @@
       ]
     },
     {
+      "id": "MATERIAL-HATCH",
+      "label": "剖面材料填充及线族",
+      "kind": "hatch_pattern",
+      "basis": "explicit",
+      "locator": "第 11–12 页第四题剖面填充要求",
+      "layer": "填充",
+      "pattern": "ANSI31"
+    },
+    {
       "id": "S02",
       "label": "右墙左边界 X",
       "kind": "section_left",

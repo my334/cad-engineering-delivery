@@ -1,0 +1,38 @@
+{
+  "format": "cad-order-1",
+  "units": 4,
+  "geometry_tolerance": 0.001,
+  "requirements": [
+    {
+      "id": "south-windows",
+      "statement": "仅对图下侧四个外窗绘制中心定位标记",
+      "locator": "第3页图下侧尺寸链，原点为 A/1 轴交点，单位 mm",
+      "checks": [
+        {
+          "id": "centres",
+          "kind": "circle-pattern",
+          "layer": "WINDOW",
+          "diameter": 60,
+          "centers": [
+            [
+              1500,
+              1500
+            ],
+            [
+              5100,
+              0
+            ],
+            [
+              9300,
+              0
+            ],
+            [
+              12900,
+              1500
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

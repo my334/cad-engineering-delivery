@@ -14,7 +14,7 @@
 
 ## Windows PowerShell 实测
 
-从 `cad-engineering-delivery` 的 `v3.5-rc1` 根目录执行，配套的 `best-cad-mcp` 位于同级目录并检出 `v1.8.0-rc.1`。使用与 AutoCAD 相同的 Windows 用户。示例原文和冻结基线按文件字节校验，检出时保留 Git 中的 LF 换行。
+从 `cad-engineering-delivery` 的本版根目录执行，配套的 `best-cad-mcp` 位于同级目录并检出 `v1.8.0-rc.1`。使用与 AutoCAD 相同的 Windows 用户。示例原文和冻结基线按文件字节校验，检出时保留 Git 中的 LF 换行。
 
 ```powershell
 py -3.12 -m venv .venv

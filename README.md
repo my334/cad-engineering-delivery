@@ -1,6 +1,29 @@
 # cad-engineering-delivery
 
-一个 Skill 完成参考图复绘、参数订单建图和工程验收。当前版本 **3.6 RC1**。从 Skill 宿主加载本目录的 SKILL.md。运行统一出图入口需要 Python 3.12 和 requirements.txt 中的依赖。
+一个 Skill 完成参考图复绘、参数订单建图和工程验收。当前版本 **3.6.1**。从 Skill 宿主加载本目录的 SKILL.md。运行统一出图入口使用 Python 3.11+ 和 requirements.txt 中的依赖。
+
+## 3.6.1 发布说明
+
+土建侧投影样例按源图逐段核对 37 段实线与虚线，连同剖切区和填充共 44 项。正式回归包含单独删去俯视图 37 mm 台阶边的错图。新增第一题 A2 图框、标题栏、1:1 合图和第四题四窗定位样例。参考图作业可用 `--reference-document` 核对手头原件的 SHA-256。解压即可运行随包样例，命令及各题范围见[土建试题样例](references/civil-exam.md)。
+
+## 3.6.0 发布说明
+
+新增按原图核对门窗标记的可选验收。独立清单按图号、类别和原图像素位置登记每个开口。统一出图入口从保存后的 DXF 读取标记，与清单一对一匹配，将漏项、多项和未决问题写入报告。随包的自制小平面图可直接复跑。[门窗原图核对、样例命令及适用范围](references/opening-review.md)
+
+原有订单、参考图作业、工程基线、CADPlan、DWG 适配器命令和依赖沿用 RC2。普通出图报告新增 opening_review 状态。Windows AutoCAD 原生 DWG 保存重开仍待实机验证。[原生 DWG 实测步骤](references/native-dwg.md)
+
+## 3.6 RC2 验收更新
+
+普通订单的 report.json 记录逐项量测及需求 ID。参考图可登记每幅视图的可见边、材料填充和仍待独立确认的项目；交付报告分别记录成图状态、待审项和基线验收。双孔板、孔组和跨视图规则直接检查总长、宽度、中心距或分布圆直径。已知错图及干净对照收录在测试包。
+
+```sh
+python -m unittest discover -s tests
+python tests/test_geometry.py
+python tests/test_service.py
+python scripts/capabilities.py --smoke-dxf
+```
+
+最后一条命令使用可选的 FreeCAD 控制台重开随包夹具，输出三个孔的中心和直径。原生 DWG 需另行在 Windows AutoCAD 上验证。外部机械图测试从 Raspberry Pi Zero 安装尺寸生成 DXF，由 FreeCAD 复测板框、圆角和孔阵列。[官方尺寸图](https://datasheets.raspberrypi.com/rpizero/raspberry-pi-zero-mechanical-drawing.pdf)
 
 ## 从参考图或订单出图
 

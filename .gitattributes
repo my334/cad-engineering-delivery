@@ -1,0 +1,4 @@
+# Preserve byte-pinned registers and their example source files on Windows checkouts.
+/assets/opening-review/*.json text eol=lf
+/assets/engineering-example/*.json text eol=lf
+/assets/engineering-example/*.txt text eol=lf

@@ -1,0 +1,50 @@
+{
+  "format": "cad-order-1",
+  "units": 4,
+  "scope": "complete-modelspace",
+  "geometry_tolerance": 0.001,
+  "requirements": [
+    {
+      "id": "door",
+      "statement": "Mark door centres in the reference coordinate system.",
+      "locator": "A-01, revision 1",
+      "checks": [
+        {
+          "id": "mark-door",
+          "kind": "circle-pattern",
+          "layer": "DOOR",
+          "centers": [
+            [
+              42,
+              55
+            ]
+          ],
+          "diameter": 1.5
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "statement": "Mark window centres in the reference coordinate system.",
+      "locator": "A-01, revision 1",
+      "checks": [
+        {
+          "id": "mark-window",
+          "kind": "circle-pattern",
+          "layer": "WINDOW",
+          "centers": [
+            [
+              27,
+              69
+            ],
+            [
+              52,
+              69
+            ]
+          ],
+          "diameter": 1.5
+        }
+      ]
+    }
+  ]
+}

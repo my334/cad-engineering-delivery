@@ -1,0 +1,15 @@
+{
+  "source": "RPI-ZERO-V1_2 (2015-09-23)",
+  "pdf_sha256": "b9c361883c94ab8074e4adb20701f5e96815d99f705b3b85607b267761e724b9",
+  "datum": "lower-left board bounding box, positive X right and Y up; all lengths in mm",
+  "width": 65,
+  "height": 30,
+  "corner_radius": 3,
+  "hole_count": 4,
+  "horizontal_center_distance": 58,
+  "vertical_center_distance": 23,
+  "edge_offset": 3.5,
+  "hole_diameter": 2.75,
+  "drill_manufacturing_tolerance": 0.05,
+  "digital_readback_tolerance": 1e-05
+}

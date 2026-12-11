@@ -1,0 +1,82 @@
+{
+  "format": "reference-dxf-spec-1",
+  "units": "mm",
+  "reference": {
+    "locator": "土建与建筑类一级试题，第1页第一题",
+    "declared_sha256": "6c4d30a9581cbab679963e8a767649ceb506fed386bfc0c6d86d54ced7d68840"
+  },
+  "requirements": [
+    {
+      "id": "A2-W",
+      "label": "A2 图幅宽",
+      "a": [
+        0,
+        0
+      ],
+      "b": [
+        594,
+        0
+      ],
+      "kind": "visible_edge",
+      "layer": "细实线",
+      "tolerance": 0.001,
+      "basis": "explicit",
+      "locator": "第1页第一题第②项及 A2 分幅示意"
+    },
+    {
+      "id": "A2-H",
+      "label": "A2 图幅高",
+      "a": [
+        0,
+        0
+      ],
+      "b": [
+        0,
+        420
+      ],
+      "kind": "visible_edge",
+      "layer": "细实线",
+      "tolerance": 0.001,
+      "basis": "explicit",
+      "locator": "第1页第一题第②项及 A2 分幅示意"
+    },
+    {
+      "id": "A3-SPLIT",
+      "label": "左侧 A3 分隔线",
+      "a": [
+        297,
+        0
+      ],
+      "b": [
+        297,
+        420
+      ],
+      "kind": "visible_edge",
+      "layer": "细实线",
+      "tolerance": 0.001,
+      "basis": "explicit",
+      "locator": "第1页第一题第②项及 A2 分幅示意"
+    },
+    {
+      "id": "A4-SPLIT",
+      "label": "右侧 A4 水平分隔线",
+      "a": [
+        297,
+        210
+      ],
+      "b": [
+        594,
+        210
+      ],
+      "kind": "visible_edge",
+      "layer": "细实线",
+      "tolerance": 0.001,
+      "basis": "explicit",
+      "locator": "第1页第一题第②项及 A2 分幅示意"
+    }
+  ],
+  "pending_review": [
+    "题面“中实线 蓝（7）”存在冲突，本例按蓝色取 ACI 5。",
+    "装订侧 25 mm、其余 5 mm 是本次选用的边距。"
+  ]
+}

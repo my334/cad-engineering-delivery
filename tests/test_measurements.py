@@ -62,6 +62,26 @@ class MeasurementTests(unittest.TestCase):
         path.write_text(json.dumps(spec))
         self.assertIn("hash mismatch", self.build(False)["error"])
 
+    def test_external_reference_document_is_bound_by_content(self):
+        reference = self.root / "original source.txt"
+        reference.write_bytes(b"reference drawing")
+        pin = hashlib.sha256(reference.read_bytes()).hexdigest()
+        path = self.job / "spec.json"
+        spec = json.loads(path.read_bytes())
+        spec["reference"]["declared_sha256"] = pin
+        path.write_text(json.dumps(spec), encoding="utf-8")
+        result = call(RUNNER, self.job, self.output, "--reference-document", reference)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads((self.output / "report.json").read_bytes())
+        self.assertEqual(report["reference"]["verified_sha256"], pin)
+        self.assertEqual(report["inputs_sha256"][report["reference"]["file"]], pin)
+        reference.write_bytes(b"different source")
+        dest = self.root / "wrong-source"
+        result = call(RUNNER, self.job, dest, "--reference-document", reference)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("hash mismatch", result.stderr)
+        self.assertFalse(dest.exists())
+
     def test_unresolved(self):
         path = self.job / "spec.json"
         spec = json.loads(path.read_text(encoding="utf-8"))
@@ -93,10 +113,19 @@ class MeasurementTests(unittest.TestCase):
         self.job = self.root / "side-projection"
         shutil.copytree(ROOT / "examples" / "side-projection", self.job)
 
+    def test_spec_cannot_claim_verification_of_an_absent_source(self):
+        spec_file = self.job / "spec.json"
+        spec = json.loads(spec_file.read_bytes())
+        spec["reference"]["verified_sha256"] = spec["reference"]["declared_sha256"]
+        spec_file.write_text(json.dumps(spec), encoding="utf-8")
+        self.assertNotIn("verified_sha256", self.build(True)["reference"])
+
     def test_packaged_side_projection(self):
         self.side_projection_job()
         report = self.build(True)
         self.assertTrue(all(row["passed"] for row in report["measurements"]))
+        self.assertEqual(len(report["measurements"]), 44)
+        self.assertNotIn("verified_sha256", report["reference"])
         self.assertEqual(report["reference"]["declared_sha256"],
                          "6c4d30a9581cbab679963e8a767649ceb506fed386bfc0c6d86d54ced7d68840")
 

@@ -5,10 +5,11 @@ from ezdxf.enums import TextEntityAlignment
 
 doc = ezdxf.new("R2010", units=4)
 m = doc.modelspace()
-doc.linetypes.new("Q3_DASH", dxfattribs={"description": "short dash", "pattern": [3, 2, -1]})
-for name, weight in [("VIEWS", 50), ("HIDDEN", 25), ("SECTION", 50), ("BEYOND", 35),
-                     ("CONCRETE", 15), ("CUT_MARK", 50), ("LABEL", 25)]:
-    doc.layers.new(name, dxfattribs={"lineweight": weight, "linetype": "Q3_DASH" if name == "HIDDEN" else "Continuous"})
+doc.linetypes.new("DASHED", dxfattribs={"description": "short dash", "pattern": [3, 2, -1]})
+for name, weight, color in [("VIEWS", 60, 7), ("HIDDEN", 30, 2), ("SECTION", 60, 7),
+                            ("BEYOND", 30, 5), ("CONCRETE", 15, 3), ("CUT_MARK", 60, 7), ("LABEL", 15, 3)]:
+    doc.layers.new(name, dxfattribs={"color": color, "lineweight": weight,
+                                    "linetype": "DASHED" if name == "HIDDEN" else "Continuous"})
 
 def chain(points, layer="VIEWS", offset=(0, 0)):
     coords = [(x+offset[0], y+offset[1]) for x,y in points]

@@ -120,7 +120,15 @@ def render(doc, target, overrides, font_dir):
     return used
 
 
-def build(job, output, overrides, contract=None):
+def input_label(path, folder):
+    try:
+        return os.path.relpath(path, folder)
+    except ValueError:
+        # Windows permits a source document on a different drive.
+        return str(path)
+
+
+def build(job, output, overrides, contract=None, opening_contract=None, reference_document=None):
     job = job.resolve(strict=True)
     output = output.absolute()
     if output.exists() or output.is_symlink():
@@ -130,7 +138,8 @@ def build(job, output, overrides, contract=None):
     output.parent.mkdir(parents=True, exist_ok=True)
     report = {"version": VERSION, "status": "failed", "measurements": [],
               "workflow": "order" if structured else "reference",
-              "engineering_release": False, "engineering": None}
+              "engineering_release": False, "engineering": None,
+              "opening_review": {"status": "NOT_REQUESTED"}}
     spec_bytes = None
     spec = None
     try:
@@ -152,17 +161,37 @@ def build(job, output, overrides, contract=None):
                     raise ValueError("Expected a specification object")
                 paths.append(spec_path)
         reference = spec.get("reference", {}) if spec else {}
+        pending = spec.get("pending_review", []) if spec else []
+        if not isinstance(pending, list) or any(not isinstance(s, str) or not s.strip() for s in pending):
+            raise ValueError("pending_review must contain nonempty review notes")
+        report["pending_review"] = pending
         if reference:
-            report["reference"] = reference
-        if "file" in reference:
+            report["reference"] = {key: value for key, value in reference.items() if key != "verified_sha256"}
+        source = None
+        if reference_document is not None:
+            if not reference.get("declared_sha256"):
+                raise ValueError("--reference-document requires a reference job with a declared SHA-256")
+            source = Path(reference_document).resolve(strict=True)
+        elif "file" in reference:
             source = job / reference["file"]
+        if source is not None:
             paths.append(source)
         inputs = {path: digest(path) for path in paths}
         if spec_bytes is not None:
             inputs[spec_path] = hashlib.sha256(spec_bytes).hexdigest()
-        report["inputs_sha256"] = {os.path.relpath(p, folder): v for p, v in inputs.items()}
-        if "file" in reference and inputs[source] != reference["declared_sha256"]:
-            raise ValueError("Reference source hash mismatch")
+        if opening_contract is not None:
+            report["opening_review"] = {"status": "NOT_TESTED"}
+            from opening_review import read_register, review
+            register_path, pin, image_path = opening_contract
+            register_path, image_path = register_path.resolve(strict=True), image_path.resolve(strict=True)
+            register = read_register(register_path, pin, image_path)
+            inputs[register_path] = pin.lower()
+            inputs[image_path] = register["image_sha256"]
+        report["inputs_sha256"] = {input_label(p, folder): v for p, v in inputs.items()}
+        if source is not None:
+            if inputs[source] != reference.get("declared_sha256"):
+                raise ValueError("Reference source hash mismatch")
+            report["reference"] = dict(reference, file=input_label(source, folder), verified_sha256=inputs[source])
         with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
             stage = Path(tmp) / "result"
             stage.mkdir()
@@ -170,7 +199,7 @@ def build(job, output, overrides, contract=None):
                 (stage / "spec.json").write_bytes(spec_bytes)
             dxf = stage / "drawing.dxf"
             if structured:
-                generate(job, dxf)
+                generate(job, dxf, measurements=report["measurements"])
             else:
                 run_step(draw, dxf)
             drawing_hash = digest(dxf)
@@ -189,6 +218,11 @@ def build(job, output, overrides, contract=None):
                 report["check_script_sha256"] = inputs[check]
             if digest(dxf) != drawing_hash:
                 raise ValueError("The readback checker modified the drawing.")
+            if opening_contract is not None:
+                evidence = review(doc, register)
+                report["opening_review"] = dict(evidence, register_sha256=pin.lower(), drawing_sha256=drawing_hash)
+                if evidence["status"] != "PASSED":
+                    raise ValueError("Opening review: " + evidence["status"])
             if contract is not None:
                 evidence = verification_report(argparse.Namespace(**contract, drawing=dxf))
                 report["engineering"] = evidence
@@ -211,6 +245,7 @@ def build(job, output, overrides, contract=None):
             })
             if any(digest(path) != sha for path, sha in inputs.items()):
                 raise ValueError("Job inputs changed during drawing or readback")
+            report["review_status"] = "REVIEW_REQUIRED" if pending else "DECLARED_CHECKS_PASSED"
             report["status"] = "passed"
             (stage / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
             stage.rename(output)
@@ -228,6 +263,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("job", type=Path, help="cad-order-1 file or directory containing draw.py and check.py")
     parser.add_argument("output", type=Path, help="directory for this revision")
+    parser.add_argument("--reference-document", type=Path,
+                        help="source document matching the SHA-256 declared in the reference job")
     parser.add_argument("--font", nargs=3, action="append", default=[], metavar=("STYLE", "FONT_FILE", "FACE_INDEX"))
     group = parser.add_argument_group("independent engineering baseline")
     group.add_argument("--source", type=Path, help="source register (defaults to the positional order for order jobs)")
@@ -236,7 +273,16 @@ def main():
     group.add_argument("--bindings", type=Path)
     group.add_argument("--document", type=Path)
     group.add_argument("--timeout", type=float, help="engineering readback timeout in seconds (default 20)")
+    group = parser.add_argument_group("independent source-image opening review")
+    group.add_argument("--openings", type=Path, help="independent opening-register-1 JSON")
+    group.add_argument("--openings-sha256", help="independently retained register digest")
+    group.add_argument("--opening-image", type=Path, help="registered PNG page")
     args = parser.parse_args()
+    opening_contract = (args.openings, args.openings_sha256, args.opening_image)
+    if any(v is not None for v in opening_contract) and not all(opening_contract):
+        parser.error("Opening review requires --openings, --openings-sha256 and --opening-image")
+    if args.openings is None:
+        opening_contract = None
     contract = None
     if any(value is not None for value in (args.baseline, args.baseline_sha256, args.source,
                                             args.bindings, args.document, args.timeout)):
@@ -251,7 +297,7 @@ def main():
                      for style, path, index in args.font}
         if len(overrides) != len(args.font):
             raise ValueError("Duplicate font mapping for the same style.")
-        print(build(args.job, args.output, overrides, contract))
+        print(build(args.job, args.output, overrides, contract, opening_contract, args.reference_document))
     except (OSError, ValueError, TTLibError, ezdxf.DXFError) as exc:
         parser.exit(1, f"{exc}\n")
 

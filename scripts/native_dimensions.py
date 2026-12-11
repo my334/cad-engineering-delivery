@@ -1,6 +1,7 @@
 """Read and construct planar native radius and directed three-point angular dimensions."""
 import math
 
+from ezdxf import bbox
 from ezdxf.math import Vec3, arc_angle_span_deg
 
 from service_job import CHECK_FIELDS
@@ -129,6 +130,8 @@ def radius_dimension(doc, rule, tol):
             **detail, "reason":
             "Saved radial arrow geometry is unavailable or unsupported"
         }
+    if any(not visible(doc, e, dim.dxf.layer) for e in graphics if e.dxftype() == "INSERT"):
+        return "FAIL", {**detail, "reason": "Saved radial arrow is hidden"}
     actual_tip = arrows[0]
     detail["saved_arrow_tip"] = list(actual_tip)
     if actual_tip.distance(tip) > tol:
@@ -229,6 +232,52 @@ def angular_dimension(doc, rule, tol):
             **detail, "reason":
             "Saved angle arc does not show the contracted sector"
         }
+    radius = arrows[0].distance(vertex)
+    if (abs(arrows[1].distance(vertex) - radius) > tol
+            or any(abs(a.dxf.radius - radius) > tol for a in sector_arcs)):
+        return "FAIL", {**detail, "reason": "Saved arc radius differs from arrow radius",
+                        "arrow_radius": radius, "arc_radii": [a.dxf.radius for a in sector_arcs]}
+    pieces = [e for e in graphics if e.dxftype() in ("INSERT", "ARC")]
+    if any(not visible(doc, e, dim.dxf.layer) for e in pieces):
+        return "FAIL", {**detail, "reason": "Saved angular arrow or arc is hidden"}
+    if len(sector_arcs) != sum(e.dxftype() == "ARC" for e in graphics):
+        return "FAIL", {**detail, "reason": "Saved arc has a different vertex"}
+    if any(not a.dxf.extrusion.isclose(DEFAULT_PLANE) for a in sector_arcs):
+        return "NOT_TESTED", {**detail, "reason": "Non-XY display arc"}
+    intervals = []
+    for arc, sweep in zip(sector_arcs, spans):
+        lo = (arc.dxf.start_angle - start) % 360
+        if 360 - lo <= angular_tol:
+            lo -= 360
+        intervals.append((lo, lo + sweep))
+    intervals.sort()
+    # A closed-filled arrow has unit length in its block. The saved insertion
+    # scale gives its actual footprint, including renderer-specific overrides.
+    inserts = [e for e in graphics if e.dxftype() == "INSERT"]
+    for ray, margin in ((rays[0], intervals[0][0]), (rays[1], degrees-intervals[-1][1])):
+        arrow = min(inserts, key=lambda e: (e.dxf.insert-vertex).normalize().distance(ray.normalize()))
+        extent = abs(arrow.dxf.xscale)
+        if math.radians(max(0, margin-angular_tol)) * radius > extent + tol:
+            return "FAIL", {**detail, "reason": "Saved angle arc stops short of arrow"}
+    labels = [e for e in graphics if e.dxftype() in ("TEXT", "MTEXT")]
+    for (_, end), (begin, _) in zip(intervals, intervals[1:]):
+        if begin < end-angular_tol:
+            return "FAIL", {**detail, "reason": "Overlapping saved angle arcs"}
+        if begin <= end+angular_tol:
+            continue
+        if len(labels) != 1:
+            return "NOT_TESTED", {**detail, "reason": "Cannot locate text break"}
+        box = bbox.extents(labels)
+        if not box.has_data:
+            return "NOT_TESTED", {**detail, "reason": "Cannot measure saved label bounds"}
+        padding = abs(dim.override().get("dimgap", 0) * dim.override().get("dimscale", 1)) + tol
+        box.grow(padding)
+        # Include the cardinal extrema so the entire omitted arc is inside
+        # the text envelope, also when the sector crosses zero degrees.
+        angles = [start+end, start+begin]
+        angles += [n*90 for n in range(math.ceil(angles[0]/90), math.floor(angles[1]/90)+1)]
+        if any(not box.inside(vertex + Vec3.from_deg_angle(a, radius)) for a in angles):
+            return "FAIL", {**detail, "reason": "Gap in saved angle arc outside the label"}
     return status, detail
 
 

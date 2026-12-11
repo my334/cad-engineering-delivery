@@ -79,11 +79,14 @@ def check(p, path, tol):
     if not math.isfinite(tol) or tol <= 0:
         raise ValueError("Tolerance must be finite and positive")
     doc = ezdxf.readfile(path)
+    from features import visible
     entities = list(doc.modelspace())
-    outlines = [e for e in entities if e.dxftype() == "LWPOLYLINE" and e.dxf.layer == "OUTLINE"]
-    holes = [e for e in entities if e.dxftype() == "CIRCLE" and e.dxf.layer == "HOLES"]
+    outlines = [e for e in entities if e.dxftype() == "LWPOLYLINE" and e.dxf.layer.casefold() == "outline"]
+    holes = [e for e in entities if e.dxftype() == "CIRCLE" and e.dxf.layer.casefold() == "holes"]
     if doc.units != 4 or len(entities) != 3 or len(outlines) != 1 or len(holes) != 2:
         raise ValueError("Expected a millimetre profile with one outline and two circles")
+    if any(not visible(doc, e) for e in entities):
+        raise ValueError("Plate outline or hole is hidden")
     outline = outlines[0]
     points = list(outline.get_points("xyb"))
     if (not outline.closed or len(points) != 4 or abs(outline.dxf.elevation) > tol or
@@ -104,8 +107,13 @@ def check(p, path, tol):
             raise ValueError(f"Hole mismatch: center={center}, diameter={diameter}")
         readings.append({"center": center, "diameter": diameter})
     xs, ys = zip(*actual)
-    return {"units": "mm", "length": max(xs)-min(xs), "width": max(ys)-min(ys),
-            "spacing": holes[0].dxf.center.distance(holes[1].dxf.center), "holes": readings}
+    measured = {"length": max(xs)-min(xs), "width": max(ys)-min(ys),
+                "spacing": holes[0].dxf.center.distance(holes[1].dxf.center)}
+    for name, actual_size in measured.items():
+        expected_size = getattr(p, name)
+        if abs(actual_size-expected_size) > tol + 4*math.ulp(expected_size):
+            raise ValueError(f"{name}: expected {expected_size:g} ± {tol:g} mm, measured {actual_size:g} mm")
+    return {"units": "mm", **measured, "holes": readings}
 
 
 def main():
@@ -117,6 +125,8 @@ def main():
     args = parser.parse_args()
     try:
         p = Plate.read(args.spec)
+        if args.mode == "dxf" and args.file.suffix.lower() != ".dxf":
+            raise ValueError("DXF output requires the .dxf extension")
         if args.mode == "check":
             print(json.dumps(check(p, args.file, args.tolerance), ensure_ascii=False))
         else:

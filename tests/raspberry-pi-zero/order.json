@@ -1,0 +1,58 @@
+{
+  "format": "cad-order-1",
+  "units": 4,
+  "geometry_tolerance": 1e-05,
+  "scope": "complete-modelspace",
+  "requirements": [
+    {
+      "id": "BOARD",
+      "statement": "65 × 30 mm board envelope with four R3 corners.",
+      "locator": "Top assembly outline, 65/30 and corner radius note.",
+      "checks": [
+        {
+          "id": "outline",
+          "kind": "rounded-rectangle",
+          "layer": "BOARD",
+          "origin": [
+            0,
+            0
+          ],
+          "width": 65,
+          "height": 30,
+          "radius": 3
+        }
+      ]
+    },
+    {
+      "id": "MOUNT",
+      "statement": "Four M2.5 mounting holes drilled to a nominal 2.75 mm (manufacturing tolerance ±0.05 mm). Hole pitch 58 × 23 mm.",
+      "locator": "Top assembly, hole note, pitch dimensions and 3.5 mm offsets.",
+      "checks": [
+        {
+          "id": "holes",
+          "kind": "circle-pattern",
+          "layer": "MOUNT",
+          "diameter": 2.75,
+          "centers": [
+            [
+              3.5,
+              3.5
+            ],
+            [
+              61.5,
+              3.5
+            ],
+            [
+              3.5,
+              26.5
+            ],
+            [
+              61.5,
+              26.5
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

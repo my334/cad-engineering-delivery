@@ -1,0 +1,43 @@
+{
+  "format": "opening-register-1",
+  "sheet": "A-01 / single floor / revision 1",
+  "image_sha256": "705490acc97e3460d721364d0493427431f89efd3d8817a65885c35e1f542ecc",
+  "units": 4,
+  "origin": [
+    12,
+    75
+  ],
+  "units_per_pixel": 0.25,
+  "tolerance_px": 2,
+  "layers": {
+    "door": "DOOR",
+    "window": "WINDOW"
+  },
+  "openings": [
+    {
+      "id": "D-01",
+      "kind": "door",
+      "pixel": [
+        120,
+        80
+      ]
+    },
+    {
+      "id": "W-01",
+      "kind": "window",
+      "pixel": [
+        60,
+        24
+      ]
+    },
+    {
+      "id": "W-02",
+      "kind": "window",
+      "pixel": [
+        160,
+        24
+      ]
+    }
+  ],
+  "pending_review": []
+}

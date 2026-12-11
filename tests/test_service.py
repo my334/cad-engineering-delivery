@@ -279,10 +279,10 @@ def run():
                   True,
                   'REVIEW_REQUIRED',
                   open_question=True)
-        edge_case('unsupported-block-exclusion',
+        edge_case('overlap-from-placed-block',
                   True,
                   False,
-                  'REVIEW_REQUIRED',
+                  'FAILED',
                   unsupported=True)
         req = json.loads(job.read_text())
         r = req['checks'][0]
