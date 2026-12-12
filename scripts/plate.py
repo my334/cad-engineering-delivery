@@ -90,6 +90,9 @@ def check(p, path, tol):
     outline = outlines[0]
     points = list(outline.get_points("xyb"))
     if (not outline.closed or len(points) != 4 or abs(outline.dxf.elevation) > tol or
+            outline.dxf.const_width or any(a or b for a,b in outline.get_points("se")) or
+            any(e.dxf.thickness for e in entities) or
+            any(not math.isfinite(v) for e in holes for v in (*e.dxf.center, e.dxf.radius)) or
             any(b != 0 for x, y, b in points) or
             any(tuple(e.dxf.extrusion) != (0, 0, 1) for e in entities)):
         raise ValueError("Expected a closed four-sided straight outline and XY plane entities")

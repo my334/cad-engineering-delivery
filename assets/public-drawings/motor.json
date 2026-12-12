@@ -1,0 +1,195 @@
+{
+  "format": "cad-order-1",
+  "units": 4,
+  "geometry_tolerance": 0.001,
+  "scope": "complete-modelspace",
+  "requirements": [
+    {
+      "id": "PILOT",
+      "statement": "定位凸台公称 Ø22，原图上偏差 0、下偏差 −0.05，未声明配合验收",
+      "locator": "SY42STH47-1206A / 060047000 / dimensions, front / 轴心为原点",
+      "checks": [
+        {
+          "id": "C-PILOT",
+          "kind": "circle-pattern",
+          "layer": "PILOT",
+          "centers": [
+            [
+              0,
+              0
+            ]
+          ],
+          "diameter": 22
+        }
+      ]
+    },
+    {
+      "id": "SHAFT",
+      "statement": "轴公称 Ø5，原图上偏差 0、下偏差 −0.012",
+      "locator": "SY42STH47-1206A / 060047000 / dimensions, front / 轴心为原点",
+      "checks": [
+        {
+          "id": "C-SHAFT",
+          "kind": "circle-pattern",
+          "layer": "SHAFT",
+          "centers": [
+            [
+              0,
+              0
+            ]
+          ],
+          "diameter": 5
+        }
+      ]
+    },
+    {
+      "id": "CENTERS",
+      "statement": "4×M3，深度至少 4.5。十字仅示名义孔心，间距 31±0.2，未建底孔。",
+      "locator": "SY42STH47-1206A / 060047000 / dimensions, front / 轴心为原点",
+      "checks": [
+        {
+          "id": "C-CENTERS",
+          "kind": "line-set",
+          "layer": "CENTERS",
+          "segments": [
+            [
+              [
+                -17.5,
+                -15.5
+              ],
+              [
+                -13.5,
+                -15.5
+              ]
+            ],
+            [
+              [
+                -15.5,
+                -17.5
+              ],
+              [
+                -15.5,
+                -13.5
+              ]
+            ],
+            [
+              [
+                -17.5,
+                15.5
+              ],
+              [
+                -13.5,
+                15.5
+              ]
+            ],
+            [
+              [
+                -15.5,
+                13.5
+              ],
+              [
+                -15.5,
+                17.5
+              ]
+            ],
+            [
+              [
+                13.5,
+                -15.5
+              ],
+              [
+                17.5,
+                -15.5
+              ]
+            ],
+            [
+              [
+                15.5,
+                -17.5
+              ],
+              [
+                15.5,
+                -13.5
+              ]
+            ],
+            [
+              [
+                13.5,
+                15.5
+              ],
+              [
+                17.5,
+                15.5
+              ]
+            ],
+            [
+              [
+                15.5,
+                13.5
+              ],
+              [
+                15.5,
+                17.5
+              ]
+            ]
+          ],
+          "linetype": "CENTER"
+        }
+      ]
+    },
+    {
+      "id": "PITCH_X",
+      "statement": "投影尺寸 31 mm",
+      "locator": "SY42STH47-1206A / 060047000 / dimensions, front / 轴心为原点",
+      "checks": [
+        {
+          "id": "C-PITCH_X",
+          "kind": "linear-size",
+          "layer": "PITCH_X",
+          "anchors": [
+            [
+              -15.5,
+              -15.5
+            ],
+            [
+              15.5,
+              -15.5
+            ]
+          ],
+          "axis": "X",
+          "measurement": 31,
+          "line_position": -23
+        }
+      ]
+    },
+    {
+      "id": "PITCH_Y",
+      "statement": "投影尺寸 31 mm",
+      "locator": "SY42STH47-1206A / 060047000 / dimensions, front / 轴心为原点",
+      "checks": [
+        {
+          "id": "C-PITCH_Y",
+          "kind": "linear-size",
+          "layer": "PITCH_Y",
+          "anchors": [
+            [
+              15.5,
+              -15.5
+            ],
+            [
+              15.5,
+              15.5
+            ]
+          ],
+          "axis": "Y",
+          "measurement": 31,
+          "line_position": 23
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "locator": "https://www.pololu.com/file/0J685/SY42STH47-1206A.pdf",
+    "declared_sha256": "710f5e1f82dc811db5b42b6078fa78b57ebbbf088b71a1c69f7805ce61735775"
+  }
+}

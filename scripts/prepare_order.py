@@ -36,6 +36,8 @@ def prepare(source, document=None, structure=None):
     if document:
         with document.open("rb") as stream:
             doc_digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if order.get("reference"):
+        require(doc_digest == order["reference"]["declared_sha256"], "Supply the matching order --document")
     base = {
         "version": "cad-baseline-1",
         "source_sha256": digest(raw),

@@ -1,0 +1,133 @@
+{
+  "format": "cad-order-1",
+  "units": 4,
+  "geometry_tolerance": 0.001,
+  "scope": "complete-modelspace",
+  "requirements": [
+    {
+      "id": "MOUNT",
+      "statement": "按图对称推导，两列安装孔 Ø2.2，列距 25−2×2，行距 14.5−2",
+      "locator": "Raspberry Pi Camera Module 3 Standard · 正视图 / 左下角外包络为原点",
+      "checks": [
+        {
+          "id": "C-MOUNT",
+          "kind": "hole-grid",
+          "layer": "MOUNT",
+          "origin": [
+            2,
+            2
+          ],
+          "columns": 2,
+          "rows": 2,
+          "pitch_x": 21,
+          "pitch_y": 12.5,
+          "angle_deg": 0,
+          "diameter": 2.2
+        }
+      ]
+    },
+    {
+      "id": "OPTICS",
+      "statement": "Ø5.75 镜头外环中心，标高 14.4，独立于上排安装孔",
+      "locator": "Raspberry Pi Camera Module 3 Standard · 正视图 / 左下角外包络为原点",
+      "checks": [
+        {
+          "id": "C-OPTICS",
+          "kind": "circle-pattern",
+          "layer": "OPTICS",
+          "centers": [
+            [
+              12.5,
+              14.4
+            ]
+          ],
+          "diameter": 5.75
+        }
+      ]
+    },
+    {
+      "id": "LENS",
+      "statement": "10.8 正方形镜头模块外包络，按光心居中推导",
+      "locator": "Raspberry Pi Camera Module 3 Standard · 正视图 / 左下角外包络为原点",
+      "checks": [
+        {
+          "id": "C-LENS",
+          "kind": "polyline-outline",
+          "layer": "LENS",
+          "vertices": [
+            [
+              7.1,
+              9
+            ],
+            [
+              17.9,
+              9
+            ],
+            [
+              17.9,
+              19.8
+            ],
+            [
+              7.1,
+              19.8
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PITCH_X",
+      "statement": "投影尺寸 21 mm",
+      "locator": "Raspberry Pi Camera Module 3 Standard · 正视图 / 左下角外包络为原点",
+      "checks": [
+        {
+          "id": "C-PITCH_X",
+          "kind": "linear-size",
+          "layer": "PITCH_X",
+          "anchors": [
+            [
+              2,
+              2
+            ],
+            [
+              23,
+              2
+            ]
+          ],
+          "axis": "X",
+          "measurement": 21,
+          "line_position": -5
+        }
+      ]
+    },
+    {
+      "id": "PITCH_Y",
+      "statement": "投影尺寸 12.5 mm",
+      "locator": "Raspberry Pi Camera Module 3 Standard · 正视图 / 左下角外包络为原点",
+      "checks": [
+        {
+          "id": "C-PITCH_Y",
+          "kind": "linear-size",
+          "layer": "PITCH_Y",
+          "anchors": [
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              14.5
+            ]
+          ],
+          "axis": "Y",
+          "measurement": 12.5,
+          "line_position": -5
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "locator": "https://datasheets.raspberrypi.com/camera/camera-module-3-standard-mechanical-drawing.pdf",
+    "declared_sha256": "bde27f5ab38dd46aa05713bbb17c6e8acc4cb1d48ff9109df511256f6fbc66ac"
+  }
+}

@@ -51,7 +51,7 @@ python scripts/sheet.py exam.pdf detail.png --page 12 --clip 40 100 220 250 --dp
 
 绘图之前将结论写入题目目录的 `source.md` 与 [spec.json 示例](../examples/section/spec.json)。逐项记录视图、基准、单位、来源页及特征、所约束的两条边或文字锚点、期望值和允许偏差。来源类型用 explicit（明示）、derived（推导，记录依据）、estimated（估计，说明精度）或 unresolved（待核实）。影响交付的待核实项会阻止发布。先固定这份读图记录，再写生成脚本；校核时用独立量测或经核实的外部基线。对同一张图，应同时检查整体结构和具体尺寸。
 
-运行完整入口 `python scripts/draft.py 题目目录 新版本目录`。有 spec 时，程序先从落盘 DXF 量测，再执行原有分题检查器。毫米模型支持数值量测：沿指定标高和 X 窗口截取 LINE 轮廓，测两交点的间距或左端位置；按层和内容唯一匹配 TEXT，核对对齐方式后测其 X 或 Y 坐标。截线选在特征内部并避开顶点。其他几何、单位及图形关系沿用分题 check.py 或适用的工程验收器。0.01 mm 是本示例的复绘比对阈值，新题按读图证据和任务约定选取。
+运行完整入口 `python scripts/draft.py 题目目录 新版本目录`。有 spec 时，程序先从落盘 DXF 量测，再执行原有分题检查器。毫米、厘米、米、英寸和英尺模型支持数值量测，规格与 DXF 单位应一致。沿指定标高和 X 窗口截取 LINE 轮廓，测两交点的间距或左端位置；按层和内容唯一匹配 TEXT，核对对齐方式后测其 X 或 Y 坐标。截线选在特征内部并避开顶点。其他几何、单位及图形关系沿用分题 check.py 或适用的工程验收器。0.01 mm 是本示例的复绘比对阈值，新题按读图证据和任务约定选取。
 
 成品目录的 spec.json 是本次规格快照。report.json 中 measurements 给出每项的实测、容差、偏差及结果。inputs_sha256 记录使用的输入。如果有实际源文件，在 spec.reference 中填入相对题目目录的 file 和由原文件取得的 declared_sha256，构建时会核实。也可向 draft.py 传入 `--reference-document 原件路径` 指定同一文件的其他位置。实际读取的文件必须匹配规格声明的 SHA-256，报告才写入 reference.verified_sha256。仅提供摘要时，报告保留来源声明。任务执行失败时，完整成品目录不发布，同级的“版本名.failed-随机串.json”保留诊断。旧题可继续只提供 draw.py 和 check.py。
 
@@ -59,4 +59,4 @@ python scripts/sheet.py exam.pdf detail.png --page 12 --clip 40 100 220 250 --dp
 
 评测负责人按整张图留出陌生题，事先独立标注每项关键要求、容差和允许的等价画法。把答案与绘图输入分开保管。固定模型、输入、工具和人工介入条件，让两个版本分别首次作答，在揭晓答案前保存首次读图记录与首次 DXF。验收拦下的图也纳入统计，可在评测工作目录单独运行 draw.py 留样。逐项对照答案、读图记录和实际成品，记录漏读、误读、生成偏差或正确；中止、无成品和缺项要单列并计入首次未完成要求。按图纸类型分别报告错误项数/总要求数、整图一次通过数/总图数。另用人工植入的错误报告漏检数/植错数。重复采样只算同一条要求的证据。
 
-规格另支持 visible_edge（图层、两端点及容差）和 hatch_pattern（图层和标准图案名）。可用 pending_review 数组记录图纸中仍待核对的推导；成图报告的 review_status 和 pending_review 会保留这些事项。
+规格另支持 visible_edge（图层、两端点及容差）、absent_edge（指定区间无共线可见直边）和 hatch_pattern（图层和标准图案名）。可用 pending_review 数组记录图纸中仍待核对的推导；成图报告的 review_status 和 pending_review 会保留这些事项。

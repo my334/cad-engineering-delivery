@@ -1,0 +1,267 @@
+{
+  "format": "cad-order-1",
+  "units": 4,
+  "geometry_tolerance": 0.001,
+  "scope": "complete-modelspace",
+  "requirements": [
+    {
+      "id": "EDGE",
+      "statement": "电路板外形中心线，三处顺时针 R1 及右侧台阶，无电子元件",
+      "locator": "Arduino UNO Rev3e · A000066 · UNO-TH_Rev3e.brd / plain / layer 20",
+      "checks": [
+        {
+          "id": "C-EDGE",
+          "kind": "path-outline",
+          "layer": "EDGE",
+          "vertices": [
+            [
+              64.516,
+              53.34,
+              0
+            ],
+            [
+              66.04,
+              51.816,
+              0
+            ],
+            [
+              66.04,
+              40.386,
+              0
+            ],
+            [
+              68.58,
+              37.846,
+              0
+            ],
+            [
+              68.58,
+              5.08,
+              0
+            ],
+            [
+              66.04,
+              2.54,
+              0
+            ],
+            [
+              66.04,
+              1,
+              -90
+            ],
+            [
+              65.04,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              -90
+            ],
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              52.34,
+              -90
+            ],
+            [
+              1,
+              53.34,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MOUNT",
+      "statement": "四个 Ø3.2 安装孔，包括手册图未标横坐标的左下孔",
+      "locator": "Arduino UNO Rev3e · A000066 · UNO-TH_Rev3e.brd / plain / hole",
+      "checks": [
+        {
+          "id": "C-MOUNT",
+          "kind": "circle-pattern",
+          "layer": "MOUNT",
+          "centers": [
+            [
+              13.97,
+              2.54
+            ],
+            [
+              15.24,
+              50.8
+            ],
+            [
+              66.04,
+              7.62
+            ],
+            [
+              66.04,
+              35.56
+            ]
+          ],
+          "diameter": 3.2
+        }
+      ]
+    },
+    {
+      "id": "W",
+      "statement": "投影尺寸 68.58 mm",
+      "locator": "Arduino UNO Rev3e · A000066 · UNO-TH_Rev3e.brd / plain",
+      "checks": [
+        {
+          "id": "C-W",
+          "kind": "linear-size",
+          "layer": "W",
+          "anchors": [
+            [
+              0,
+              1
+            ],
+            [
+              68.58,
+              5.08
+            ]
+          ],
+          "axis": "X",
+          "measurement": 68.58,
+          "line_position": -16
+        }
+      ]
+    },
+    {
+      "id": "H",
+      "statement": "投影尺寸 53.34 mm",
+      "locator": "Arduino UNO Rev3e · A000066 · UNO-TH_Rev3e.brd / plain",
+      "checks": [
+        {
+          "id": "C-H",
+          "kind": "linear-size",
+          "layer": "H",
+          "anchors": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              53.34
+            ]
+          ],
+          "axis": "Y",
+          "measurement": 53.34,
+          "line_position": -10
+        }
+      ]
+    },
+    {
+      "id": "X1",
+      "statement": "投影尺寸 13.97 mm",
+      "locator": "Arduino UNO Rev3e · A000066 · UNO-TH_Rev3e.brd / plain",
+      "checks": [
+        {
+          "id": "C-X1",
+          "kind": "linear-size",
+          "layer": "X1",
+          "anchors": [
+            [
+              0,
+              1
+            ],
+            [
+              13.97,
+              2.54
+            ]
+          ],
+          "axis": "X",
+          "measurement": 13.97,
+          "line_position": -7
+        }
+      ]
+    },
+    {
+      "id": "X2",
+      "statement": "投影尺寸 15.24 mm",
+      "locator": "Arduino UNO Rev3e · A000066 · UNO-TH_Rev3e.brd / plain",
+      "checks": [
+        {
+          "id": "C-X2",
+          "kind": "linear-size",
+          "layer": "X2",
+          "anchors": [
+            [
+              0,
+              52.34
+            ],
+            [
+              15.24,
+              50.8
+            ]
+          ],
+          "axis": "X",
+          "measurement": 15.24,
+          "line_position": 61
+        }
+      ]
+    },
+    {
+      "id": "Y3",
+      "statement": "投影尺寸 7.62 mm",
+      "locator": "Arduino UNO Rev3e · A000066 · UNO-TH_Rev3e.brd / plain",
+      "checks": [
+        {
+          "id": "C-Y3",
+          "kind": "linear-size",
+          "layer": "Y3",
+          "anchors": [
+            [
+              65.04,
+              0
+            ],
+            [
+              66.04,
+              7.62
+            ]
+          ],
+          "axis": "Y",
+          "measurement": 7.62,
+          "line_position": 77
+        }
+      ]
+    },
+    {
+      "id": "Y4",
+      "statement": "投影尺寸 27.94 mm",
+      "locator": "Arduino UNO Rev3e · A000066 · UNO-TH_Rev3e.brd / plain",
+      "checks": [
+        {
+          "id": "C-Y4",
+          "kind": "linear-size",
+          "layer": "Y4",
+          "anchors": [
+            [
+              66.04,
+              7.62
+            ],
+            [
+              66.04,
+              35.56
+            ]
+          ],
+          "axis": "Y",
+          "measurement": 27.94,
+          "line_position": 77
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "locator": "https://docs.arduino.cc/static/6bb7a3ca51ebee82a252f60c0b418787/A000066-cad-files.zip",
+    "declared_sha256": "532b306cb153846eafc0ca9fe991d7a4dfa0c52dcefafa2efeaebf4b845ec820"
+  }
+}

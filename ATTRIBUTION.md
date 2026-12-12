@@ -8,10 +8,17 @@
 - https://github.com/Haruhi764/OmniCAD-Skill — MIT，Copyright (c) 2026 OmniCAD-Skill contributors（2026-12-02 核实）。本仓库仅在 `references/drafting.md` 中以自有文字描述调用其上游命令（`python -m omnicad...`）的工作流并附上游链接，未复制其 SKILL.md 原文（同上比对无重合），未捆绑其 Python 包。
 - https://github.com/tangency-labs/solidcraft — MIT / Apache-2.0 双许可（另有品牌素材许可 LICENSE-BRAND，本仓库未使用其品牌素材；2026-12-02 核实）。本仓库仅引用其 MCP / solidcraft-cli 作为可选本地后端并附上游链接，未复制其代码，未捆绑其二进制。
 
-## 运行依赖（独立安装，本仓库不捆绑、不再分发）
+## 3.8.0 随包运行代码
+
+`assets/companion/cadplan-runtime.zip` 可用标准 ZIP 工具查看，内含以下原始文件和相应许可证。文件保持上游字节，重新组织 ZIP 目录以支持 Python 直接加载。
+
+- [my334/best-cad-mcp v1.8.0-rc.1](https://github.com/my334/best-cad-mcp/tree/689f7bae111562e657c7cd2991863bd36f9eb0ff) 的 `src/**/*.py`，不含 `server.py` 和 `doctor.py`。MIT，Copyright (c) 2026 LokmenoWer。[许可证](assets/companion/LICENSE-best-cad-mcp.txt)。
+- [typing_extensions 4.16.0](https://pypi.org/project/typing-extensions/4.16.0/) 的 `typing_extensions.py`，原始 wheel 的 SHA-256 见 `core.lock`。[PSF 许可及相关声明](assets/companion/LICENSE-typing_extensions.txt)。
+
+## 另行安装的运行依赖
 
 - ezdxf — MIT（mozman/ezdxf）。用于 DXF 读写，3.6.0 按 ezdxf 1.4.5 验证。统一出图依赖列在 requirements.txt 中。
-- CadQuery — Apache License 2.0。仅出现在 `assets/two-hole-plate.py.tmpl` 生成的示例源码中，由使用者自行安装运行。
+- CadQuery — Apache License 2.0。用于等厚板 STEP 和双孔板示例，需另行安装。
 - OpenSCAD — GPL-2.0（应用程序本身）。本仓库仅由自有模板生成 `.scad` 文本并探测本机是否存在 `openscad` 命令，不分发 OpenSCAD 本体；生成的设计源文件归使用者所有。
 - 桌面 CAD（AutoCAD、ODA File Converter、FreeCAD 等）按后端执行探测、可选读回或原生执行，实际使用须使用者自备对应环境。
 
@@ -39,3 +46,10 @@ assets/opening-review 是本项目自制的示意平面图、订单和人工核�
 ## 3.6.1 土建试题样例
 
 新增的图框、投影逐边依据和四窗定位样例来自用户提供的《土建与建筑类一级试题》。examples/exam-windows/source.png 为第 3 页的局部裁图，随附用于复核登记坐标。试题图文权利归原权利人，原 PDF 摘要和样例的运行方式见[土建试题样例](references/civil-exam.md)。
+
+## 3.7.0 公开尺寸样本
+
+- [Arduino UNO R3](https://docs.arduino.cc/hardware/uno-rev3/) 的 [CAD 原件](https://docs.arduino.cc/static/6bb7a3ca51ebee82a252f60c0b418787/A000066-cad-files.zip) 与 [A000066 手册第 11 页](https://docs.arduino.cc/resources/datasheets/A000066-datasheet.pdf)。Arduino 的硬件设计依原包授权 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。assets/public-drawings/uno.json 及其衍生样图按同一许可提供。改动包括提取 UNO-TH_Rev3e.brd 第 20 层外形、安装孔，转换弧段表示和增加核对尺寸，不含电路和元件。
+- [Raspberry Pi Camera Module 3 Standard 机械图](https://datasheets.raspberrypi.com/camera/camera-module-3-standard-mechanical-drawing.pdf)。转录安装孔和镜头模块定位尺寸。原图权利归 Raspberry Pi。
+- [Pololu 1084 支架](https://www.pololu.com/file/0J764/1084-bracket-dimensions.pdf) 2014-05-30 版，以及 [Changzhou Songyang SY42STH47-1206A](https://www.pololu.com/file/0J685/SY42STH47-1206A.pdf) 尺寸资料。提取部分标注值用于测试，原图权利归各自权利人。
+- 四个订单保留原始文件 URL 和 SHA-256。未随包分发厂商 PDF、布板原件、字体包或第三方执行程序。示例不代表原厂审定。

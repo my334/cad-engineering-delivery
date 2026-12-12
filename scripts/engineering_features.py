@@ -5,6 +5,8 @@ from collections import defaultdict
 from ezdxf.tools.pattern import ISO_PATTERN, IMPERIAL_PATTERN, scale_pattern
 from ezdxf.math import Vec2, convex_hull_2d, is_convex_polygon_2d
 from service_job import CHECK_FIELDS
+from primitives import grid_pattern, primitive_measure
+from path_outline import path_measure
 from features import number, selected, visible
 from block_circles import placed_circles
 from plate_clearance import measure_clearance
@@ -94,8 +96,33 @@ def bolt_circle(doc, rule, tol, **options):
     origin = xy(rule["center"])
     pitch = rule["pitch_diameter"]
     diameters = [2 * origin.distance(Vec2(h["matches"][0]["center"])) for h in detail["holes"]]
-    detail.update(expected_pitch_diameter=pitch, measured_pitch_diameters=diameters)
-    ok = all(abs(d-pitch) <= tol + 4*math.ulp(pitch) for d in diameters)
+    points = [Vec2(h["matches"][0]["center"]) for h in detail["holes"]]
+    chord = pitch * math.sin(math.pi / len(points))
+    lengths = [p.distance(q) for p, q in zip(points, points[1:]+points[:1])]
+    detail.update(expected_pitch_diameter=pitch, measured_pitch_diameters=diameters,
+                  expected_chord=chord, measured_chords=lengths)
+    ok = (all(abs(d-pitch) <= tol + 4*math.ulp(pitch) for d in diameters)
+          and all(abs(d-chord) <= tol + 4*math.ulp(chord) for d in lengths))
+    return ("PASS" if ok else "FAIL"), detail
+
+
+def hole_grid(doc, rule, tol, **options):
+    centers, diameter = grid_pattern(rule, tol)
+    state, detail = hole_group(doc, dict(layer=rule["layer"], diameter=diameter,
+                                         centers=[list(c) for c in centers]), tol, **options)
+    if state != "PASS":
+        return state, detail
+    width = rule["columns"]
+    points = [Vec2(h["matches"][0]["center"]) for h in detail["holes"]]
+    pitches = {"x": [], "y": []}
+    for i, p in enumerate(points):
+        if i % width:
+            pitches["x"].append(p.distance(points[i-1]))
+        if i >= width:
+            pitches["y"].append(p.distance(points[i-width]))
+    detail["measured_pitches"] = pitches
+    ok = all(abs(actual-rule["pitch_"+axis]) <= tol + 4*math.ulp(rule["pitch_"+axis])
+             for axis, readings in pitches.items() for actual in readings)
     return ("PASS" if ok else "FAIL"), detail
 
 
@@ -316,6 +343,9 @@ def angle_evidence(doc, rule, tol):
 
 RULES = {
     **NATIVE_DIMENSION_RULES,
+    "hole-grid": (hole_grid, CHECK_FIELDS["hole-grid"]),
+    "path-outline": (path_measure, CHECK_FIELDS["path-outline"]),
+    **{k: (primitive_measure, CHECK_FIELDS[k]) for k in ("line-set", "circular-arc")},
     "cut-clearance": (measure_clearance, CHECK_FIELDS["cut-clearance"]),
     **{kind: (curve_measure, CHECK_FIELDS[kind]) for kind in CURVES},
     "bolt-circle": (bolt_circle, CHECK_FIELDS["bolt-circle"]),

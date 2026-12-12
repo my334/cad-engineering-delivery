@@ -75,6 +75,7 @@ def verify(doc,cfg):
     # preserve the previous hygiene scope for named unused definitions; skip generated dimension graphics unless explicitly inserted
     scan=active+[b for k,b in blocks.items() if k not in used and not k.startswith('*')]
     zero=[];duplicates=[];raster=[];undefined=[];overrides=[];counts=Counter()
+    invalid_geometry=[]
     for layout in scan:
         seen=set()
         for e in layout:
@@ -82,12 +83,24 @@ def verify(doc,cfg):
             if layer not in names:undefined.append(h)
             if t in RASTER:raster.append(h)
             if layer in bylayer and (e.dxf.get('color',256)!=256 or e.dxf.get('linetype','BYLAYER').casefold()!='bylayer' or e.dxf.get('lineweight',-1)!=-1 or e.dxf.hasattr('true_color')):overrides.append(h)
+            if t in ('CIRCLE','ARC'):
+                values = [*e.dxf.center,e.dxf.radius,*e.dxf.extrusion]
+                if t=='ARC':
+                    values.extend([e.dxf.start_angle, e.dxf.end_angle])
+                if (not all(map(isfinite,values)) or e.dxf.radius<=0
+                        or (t=='ARC' and e.dxf.start_angle==e.dxf.end_angle)):
+                    invalid_geometry.append(h)
+            if t=='LWPOLYLINE' and (len(e)<2 or not all(isfinite(v) for p in e for v in p)):
+                invalid_geometry.append(h)
             if t=='LINE':
                 a,b=tuple(e.dxf.start),tuple(e.dxf.end)
+                if not all(map(isfinite,(*a,*b))):
+                    invalid_geometry.append(h)
                 if (e.dxf.end-e.dxf.start).magnitude<=tol:zero.append(h)
                 key=(layer,min(a,b),max(a,b))
                 if key in seen:duplicates.append(h)
                 seen.add(key)
+    add('FINITE_BASIC_GEOMETRY',not invalid_geometry,invalid_geometry)
     add('LAYER_REFERENCES',not undefined,undefined)
     add('ZERO_LENGTH_LINE',not zero,zero)
     add('EXACT_DUPLICATE_LINE',not duplicates,duplicates)

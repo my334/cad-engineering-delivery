@@ -5,6 +5,7 @@ from ezdxf.math import Vec2, Vec3, arc_angle_span_deg
 from features import number, visible
 from layer_geometry import isolated_layer, layer_result
 from planar_drawing import xy_point
+from primitives import direction
 
 CURVES = ("rounded-rectangle", "straight-slot")
 QUARTER_BULGE = math.tan(math.pi / 8)
@@ -27,7 +28,7 @@ def slot_values(rule, tol):
     angle = number(rule["angle_deg"], "slot angle") % 360
     if width <= 2 * tol or length - width <= 2 * tol:
         raise ValueError("Slot length is overall and must exceed width by more than two tolerances")
-    return center, length, width, Vec2.from_deg_angle(angle)
+    return center, length, width, direction(angle)
 
 
 def pitch_pattern(rule, tol):
@@ -40,7 +41,7 @@ def pitch_pattern(rule, tol):
         raise ValueError("Pitch circle needs a positive PCD, bore and at least two holes")
     if pitch * math.sin(math.pi / count) <= bore + 2 * tol:
         raise ValueError("Adjacent bores overlap or cannot be separated at the specified tolerance")
-    return [center + Vec2.from_deg_angle(start + 360 * i / count, pitch / 2)
+    return [center + direction(start + 360 * i / count) * (pitch / 2)
             for i in range(count)], bore
 
 

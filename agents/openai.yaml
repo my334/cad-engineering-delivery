@@ -1,7 +1,7 @@
 interface:
   display_name: CAD 制图与工程验收
-  short_description: 从参考图或订单绘制可编辑 DXF，预览成图并按独立基线逐项核对
-  default_prompt: 使用 $cad-engineering-delivery，按参考图或订单绘制和回读 DXF；有独立基线时核对最终图纸，列出逐项实测与待审项。
+  short_description: 自动准备 CADPlan，复测 DXF，输出定比例 PDF 与等厚板 STEP
+  default_prompt: 使用 $cad-engineering-delivery，先核对原图基准与尺寸链，用 scripts/agent.py 按需准备依赖，再绘制可编辑 DXF。重开成品逐项量测，检查排版，列出偏差、待审和未覆盖项。有独立基线时用它核对最终图纸。
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
 policy:

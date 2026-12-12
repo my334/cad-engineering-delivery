@@ -1,29 +1,47 @@
 ---
 name: cad-engineering-delivery
-description: 从 PDF、截图、多视图、结构化订单或已有 DXF 绘制和复核可编辑 CAD 图纸。支持剖面推导、逐边复核、图框合图、原生二维零件与标注、成图预览和独立工程基线验收。
+description: 从 PDF、截图、多视图、结构化订单或已有 DXF 绘制和复核可编辑 CAD 图纸。支持扫描图配准、剖面投影、线弧轮廓、孔槽阵列、原生标注、定比例 PDF、等厚板 STEP、FreeCAD 复测、内置 best-cad-mcp 的 CADPlan 预演和独立工程基线验收。
 metadata:
-  version: "3.6.1"
+  version: "3.8.0"
 ---
 
 # CAD 工程绘图
 
 先用用户的话写下一句交付目标。区分新建、修改已有图、审图。只加载本次交付所需的后端。沿用用户语言汇报。
 
+## Agent 自动准备环境
+
+从本 Skill 根目录用 Python 3.11+ 执行 `scripts/agent.py`。默认由 Agent 处理依赖。遇到旧示例，`draft.py` 用 `python scripts/agent.py draft` 调用，`deliver.py` 对应 `deliver`，`prepare_order.py` 对应 `prepare`。已有兼容环境会直接复用。依赖缺失时在用户缓存创建独立环境，按锁文件核对安装包，不改全局 Python。禁止联网的环境在子命令前加 `--offline`。配置与排错见[自动准备](references/agent-runtime.md)。
+
+- 普通 DXF、预览和 PDF 直接用 `python scripts/agent.py draft 订单.json 新目录`。不调用 MCP 服务。额外的 FreeCAD、CadQuery、桌面 CAD 按需另行探测。
+- 需要 CADPlan 时直接用 `python scripts/agent.py plan --source 订单.json --output 新计划.json`。随包的 best-cad-mcp 会自动校验、加载并预演。无需另下仓库、修改 PYTHONPATH 或注册 MCP。校验失败时保留错误，不可跳过。
+- 原生 DWG 须先审阅计划、核实独立基线及执行授权，再按[原生 DWG](references/native-dwg.md)运行 `python scripts/agent.py native --execute` 和完整参数。允许备用 DXF 时加 `--fallback-dxf`。原生执行受阻时单独报告 DXF 的实际结果，不把备用文件算作 DWG 验收通过。
+
+## 先确定精度和验收范围
+
+1. 先列视图和每一项交付要求。固定原件修订、设计单位、模型原点、观察方向、比例、投影法及正负方向。分列明确标注、可复算的推导、估计和矛盾。保留尺寸的上下偏差、孔深、螺纹、基准和技术要求。未标明的倒角、孔深与配合不得套用示例值。
+2. 用冗余依据检查尺寸链闭合、孔数与阵列间距、半径与直径、槽圆心距与槽总长、跨视图同名边和左右手性。在有意留空的区域做反向检查。遇到矛盾，先完成有依据的独立部分，标出影响范围。扫描图先做[多点校准](references/precision.md)，估读尺寸保留待审。
+3. 可参数化时，把已确认设计写入一份订单，先定几何和拓扑，再定标注、线型、图幅与标题。全图有依据时启用 complete-modelspace。核对加工净距需要明确最小值和全部相关切口。按照[精度与交付](references/precision.md)选择附加检查。
+4. 用保存后重开的 DXF 做验收。看 report.json 中 precision、annotation_review、review_status、pending_review 和 engineering。逐项量测通过后检查输出图和局部放大，尤其是遮挡、轮廓断裂、字号和线型。正式交付使用 --strict-review，并按项目要求提供独立基线。未验证的范围要保留在结论中。
+5. 缺少后端时，完成能够验证的格式，说明未验证项。不得为获得通过而放宽容差、删减要求、覆盖尺寸文字或修改独立基线。修正前追溯到原始依据，修改后复查所有关联视图与成套文件。
+
 ## 选择交付入口
 
 | 输入与目标 | 执行入口与完成条件 |
 |---|---|
+| 多段直线、任意圆弧、带正负扫角的闭合轮廓、旋转矩形孔阵列 | 使用 line-set、circular-arc、path-outline、hole-grid。字段、公开案例与验收边界见[精度与交付](references/precision.md)。 |
+| 毫米订单的独立读取、矢量图纸或等厚通孔板 | 在 draft.py 后按需加 --freecad、--pdf A4 1:1 或 --step-thickness 数值。厚度须有依据，通孔通槽与外边界查清后再拉伸。 |
 | 建筑平面图，核对源图中的门窗类别和中心 | 逐开口记录图号、原图像素位置、类别和未决项。取得独立复核的清单后，对成品的门窗标记图层运行[门窗原图核对](references/opening-review.md)。在交付范围中单列洞口净宽、墙体和剖面要求。 |
-| PDF、截图或投影视图，新建可编辑二维 DXF | 按[参考图制图](references/reference-drafting.md)记录明示与推导尺寸。将每幅必交视图分别登记，要求完整复绘时，按图层登记源图中可辨认的实线与虚线，并从成品逐段核对。局部抽查时在报告中列明范围。为本题编写 draw.py、check.py、spec.json，运行 `python scripts/draft.py 题目目录 新版本目录`。 |
+| PDF、截图或投影视图，新建可编辑二维 DXF | 按[参考图制图](references/reference-drafting.md)记录明示与推导尺寸。将每幅必交视图分别登记，要求完整复绘时，按图层登记源图中可辨认的实线与虚线，并从成品逐段核对。局部抽查时在报告中列明范围。为本题编写 draw.py、check.py、spec.json，运行 `python scripts/agent.py draft 题目目录 新版本目录`。 |
 | 土建试题 A2 分幅、标题栏及 W 剖视合图 | 从[土建试题样例](references/civil-exam.md)分别生成图框和剖视图，再按 1:1 合图。保留题面冲突及剖后可见边的待审记录。 |
-| 支持的 cad-order-1 订单，新建二维 DXF | 运行 `python scripts/draft.py order.json 新版本目录`，从成品复核订单并生成预览。单独生成 DXF 时可用 draw_from_order.py。 |
+| 支持的 cad-order-1 订单，新建二维 DXF | 运行 `python scripts/agent.py draft order.json 新版本目录`，从成品复核订单并生成预览。单独生成 DXF 时可用 draw_from_order.py。 |
 | 已有 DXF 与独立基线，或新图同时做工程验收 | 已有成图使用 deliver.py。新建图向 draft.py 提供基线、绑定和独立摘要。见 [README](README.md)。 |
 | 修改已有 DXF 或用户指定 OmniCAD | 用[二维绘制与原图修改](references/drafting.md)的受支持操作，在副本上验证允许的变化、实际实体和布局。 |
 | 原生 DWG、新建 CADPlan 订单、企业模板或目标 CAD 打印 | 按[原生 DWG](references/native-dwg.md)及[后端实测范围](references/backends.md)选择目标宿主。保存后由该宿主重开并留存量测和打印结果。 |
 | 三维原生模型、改参、STEP | 按[三维建模与跨图核对](references/modeling.md)构建、保存、重开并量取模型。二维与三维成套交付时比对同名特征。 |
 | 双孔矩形板或可重建的打印模型 | 符合几何范围时用[双孔板配方](references/plate.md)；其他可编辑源码或试件按[参数化打印](references/printing.md)交付。 |
 
-新版本目录包含 drawing.dxf、preview.png 和 report.json。参考图任务还可以冻结 spec.json 并逐项报告实测偏差。正式工程验收需要独立保管的基线摘要；对照原件保留未覆盖的要求。图纸自检通过和工程批准在报告中分别记录。
+新版本目录包含 drawing.dxf、preview.png 和 report.json。订单保留 order.json 快照，按需附 drawing.pdf 和 model.step。只运行已审阅、可信的分题 Python 脚本。参考图任务还可以冻结 spec.json 并逐项报告实测偏差。正式工程验收需要独立保管的基线摘要；对照原件保留未覆盖的要求。图纸自检通过和工程批准在报告中分别记录。
 
 ## 工程交付入口
 
@@ -52,4 +70,4 @@ metadata:
 
 用户用圆角、槽总长/宽、孔数及分布圆来描述零件时，优先用 [参数化二维特征](references/curved-profiles.md) 按原值建图。把顺时针方向换算到该订单的逆时针约定，给分布圆直径和孔径分别记来源。图上要标槽长/宽和外形时，用 feature-size 从同一特征取挂点。用户给了边距或材料净距，就登记涉及的各个切口。对没有单位、基准、槽长含义或角度依据的要求保留待确认。
 
-交付版本为 3.6.1。
+交付版本为 3.8.0。

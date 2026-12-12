@@ -50,6 +50,18 @@ def structured_order(raw):
     if isinstance(order, dict) and "scope" in order:
         require(order["scope"] == "complete-modelspace", "Unknown source scope")
         fields.add("scope")
+    if isinstance(order, dict) and "reference" in order:
+        ref = order["reference"]
+        exact_keys(ref, {"locator", "declared_sha256"}, "reference")
+        require(isinstance(ref["locator"], str) and ref["locator"].strip()
+                and isinstance(ref["declared_sha256"], str)
+                and re.fullmatch("[a-f0-9]{64}", ref["declared_sha256"]), "Invalid order reference")
+        fields.add("reference")
+    if isinstance(order, dict) and "pending_review" in order:
+        notes = order["pending_review"]
+        require(isinstance(notes,list) and all(isinstance(s,str) and s.strip() for s in notes),
+                "Invalid pending_review")
+        fields.add("pending_review")
     exact_keys(order, fields,
                "source order")
     require(order["format"] == "cad-order-1",
@@ -112,7 +124,8 @@ def same_json(left, right):
 
 def inventory_from_order(rows):
     """Only the complete-modelspace opt-in declares that all model objects are listed."""
-    types = {"rounded-rectangle": "LWPOLYLINE", "straight-slot": "LWPOLYLINE", "bolt-circle": "CIRCLE",
+    types = {"hole-grid": "CIRCLE", "line-set": "LINE", "circular-arc": "ARC", "path-outline": "LWPOLYLINE",
+             "rounded-rectangle": "LWPOLYLINE", "straight-slot": "LWPOLYLINE", "bolt-circle": "CIRCLE",
              "circle-pattern": "CIRCLE", "hatch-boundary": "HATCH",
              "polyline-outline": "LWPOLYLINE", "linear-size": "DIMENSION", "feature-size": "DIMENSION", "diameter-size": "DIMENSION"}
     inventory = {}
@@ -128,6 +141,12 @@ def inventory_from_order(rows):
             count = len(rule["centers"]) if kind == "circle-pattern" else 1
             if kind == "bolt-circle":
                 count = rule["count"]
+            if kind == "line-set":
+                count = len(rule["segments"])
+            if kind == "hole-grid":
+                dims = rule["rows"], rule["columns"]
+                require(all(type(n) is int and n > 0 for n in dims), "Invalid grid size")
+                count = math.prod(dims)
             require(type(count) is int and count > 0, "Empty entity group")
             inventory[name] = {types[kind]: count}
     return inventory
@@ -266,6 +285,12 @@ def load_contract(args, report):
         require(report["document_sha256"] == expected,
                 "Original document revision mismatch")
     rows = source_rows(raw, base)
+    if raw.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"{"):
+        order = decode_json(raw)
+        if order.get("pending_review"):
+            report["pending_review"] = order["pending_review"]
+        if order.get("reference"):
+            require(expected == order["reference"]["declared_sha256"], "Original order reference not pinned")
     report["source_ids"] = list(rows)
     bindings, report["bindings_sha256"] = read_config(args.bindings)
     job = compile_job(base, rows, bindings)
@@ -279,6 +304,8 @@ def execute(args, report):
     result = measured["status"]
     report[
         "status"] = "BASELINE_CHECKS_PASSED" if result == "PASS_DECLARED_SCOPE" else result
+    if report.get("pending_review") and report["status"] == "BASELINE_CHECKS_PASSED":
+        report["status"] = "REVIEW_REQUIRED"
     decisions = {r["id"]: r for r in measured.get("requirements", [])}
     report["requirements"] = [
         dict(**row, verification=decisions.get(key)) for key, row in rows.items()

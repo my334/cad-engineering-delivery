@@ -8,7 +8,7 @@
 | straight-slot | center、端到端的 length、横向 width、从 +X 逆时针的 angle_deg | 两直边与两半圆组成一条闭合原生多段线。两半圆圆心距为 length − width。 |
 | bolt-circle | center、孔所在分布圆的 pitch_diameter、单孔 hole_diameter、孔数 count、首孔角 start_deg | 从 +X 逆时针均布的原生 CIRCLE。相邻孔应可区分并保持分离。 |
 | feature-size | layer、feature_layer、quantity、offset | 外廓的 width/height 或槽的 length/width，按被标特征自动计算原生尺寸的挂点、测量方向和数值。 |
-| cut-clearance | boundary_layer、cut_layers 名称列表、minimum | 比较所有登记切口之间以及到圆角外廓的最小材料净距。在同一张图上支持多个槽及孔组。此项只声明约束，不创建实体。 |
+| cut-clearance | boundary_layer、cut_layers 名称列表、minimum | 比较所有登记切口之间以及到圆角矩形或简单直边多边形外廓的最小材料净距。在同一张图上支持多个槽及孔组。此项只声明约束，不创建实体。 |
 
 offset 是尺寸线到外形包络的有符号距离。沿标注测量方向看，左法向为正；水平向右的尺寸正值在上，垂直向上的尺寸正值在左。倾斜槽的测量方向统一为向右（竖直时向上）。槽宽标注从所选一端的两条直边切点引出。对老订单的 linear-size，两个测量点可交换输入。短跨距可以把箭头放在外侧，在尺寸线位于轮廓外时给文字留出与界线的间隔。每个文字与其他零件、引线、图框和页面之间的整体排版仍需看打印版。
 

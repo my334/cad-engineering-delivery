@@ -10,21 +10,19 @@
 | 线性、特征及直径尺寸 | 原生旋转尺寸或直径尺寸。例如两个挂点具有不同 X、Y 坐标时，仍按订购方向投影测量。字体、箭头和尺寸文字受宿主模板影响，按导出后的标注图形验收。 |
 | `cut-clearance` | 仅对订单列出的边界和切口使用该条 `minimum`。它在计划中保留来源，绘图步骤为空，成图验收时重新测量。 |
 
-有未决问题、建图配方不支持或几何自检失败时，编译终止。计划中的 `constraints` 用于追溯，实际验收读取保存后重开的成品。当前原型的 Windows 宿主状态为 **NOT_TESTED**。法兰装配示例记录了上游自己的宿主运行。 [示例 CADPlan](https://github.com/my334/best-cad-mcp/blob/dfce17fe4e8f3e982b2545ed7725be1128032d3b/examples/live-flange-coupling-demo/cadplans.json) · [示例实测报告](https://github.com/my334/best-cad-mcp/blob/dfce17fe4e8f3e982b2545ed7725be1128032d3b/examples/live-flange-coupling-demo/verification-report.json)
+订单若有 pending_review，计划保留该记录以便预演，原生执行会被阻止。未解决的 open_question、建图配方不支持或几何自检失败会阻止编译。计划中的 `constraints` 用于追溯，实际验收读取保存后重开的成品。当前原型的 Windows 宿主状态为 **NOT_TESTED**。法兰装配示例记录了上游自己的宿主运行。 [示例 CADPlan](https://github.com/my334/best-cad-mcp/blob/dfce17fe4e8f3e982b2545ed7725be1128032d3b/examples/live-flange-coupling-demo/cadplans.json) · [示例实测报告](https://github.com/my334/best-cad-mcp/blob/dfce17fe4e8f3e982b2545ed7725be1128032d3b/examples/live-flange-coupling-demo/verification-report.json)
 
-## Windows PowerShell 实测
+## Windows PowerShell 操作步骤
 
-从 `cad-engineering-delivery` 的本版根目录执行，配套的 `best-cad-mcp` 位于同级目录并检出 `v1.8.0-rc.1`。使用与 AutoCAD 相同的 Windows 用户。示例原文和冻结基线按文件字节校验，检出时保留 Git 中的 LF 换行。
+从 `cad-engineering-delivery` 的本版根目录执行，已内置 `best-cad-mcp v1.8.0-rc.1` 的运行代码。Agent 自动准备 Python 依赖，见[环境与离线用法](agent-runtime.md)。使用与 AutoCAD 相同的 Windows 用户。示例原文和冻结基线按文件字节校验，检出时保留 Git 中的 LF 换行。
 
 ```powershell
-py -3.12 -m venv .venv
-$py = ".\.venv\Scripts\python.exe"
-& $py -m pip install "ezdxf==1.4.5" -e "..\best-cad-mcp"
-if ($LASTEXITCODE -ne 0) { throw "依赖安装失败" }
+py -3.12 scripts/agent.py check
+if ($LASTEXITCODE -ne 0) { throw "CADPlan 自检失败" }
 $job = ".\assets\engineering-example"
 $out = Join-Path $PWD ("dwg-test-" + [guid]::NewGuid().ToString("N"))
 $plan = Join-Path $out "order.cadplan.json"
-& $py scripts\draw_from_order.py --backend cadplan --source "$job\order.json" --output $plan
+py -3.12 scripts/agent.py plan --source "$job\order.json" --output $plan
 if ($LASTEXITCODE -ne 0) { throw "计划编译失败" }
 Get-Content -Raw -Encoding UTF8 $plan
 ```
@@ -32,11 +30,9 @@ Get-Content -Raw -Encoding UTF8 $plan
 审阅计划并启动完整版 AutoCAD 后执行下一段。测试样例使用仓库随附的固定指纹。实际项目使用基线负责人对照原件后独立留存的 SHA-256。
 
 ```powershell
-& $py -m src.doctor --check-autocad
-if ($LASTEXITCODE -ne 0) { throw "AutoCAD 预检失败" }
 $pin = (Get-Content "$job\pin.txt" -Raw).Trim()
 $run = Join-Path $out "native"
-& $py scripts\run_native_dwg.py --execute --source "$job\order.json" --plan $plan --run-dir $run --document "$job\design.txt" --baseline "$job\baseline.json" '--baseline-sha256' $pin --bindings "$job\bindings.json"
+py -3.12 scripts/agent.py native --execute --fallback-dxf --source "$job\order.json" --plan $plan --run-dir $run --document "$job\design.txt" --baseline "$job\baseline.json" '--baseline-sha256' $pin --bindings "$job\bindings.json"
 $rc = $LASTEXITCODE
 Get-Content -Raw -Encoding UTF8 "$run\host-report.json"
 if ($rc -ne 0) { throw "宿主或独立验收未完成，退出码 $rc" }
@@ -51,20 +47,22 @@ Get-Content -Raw -Encoding UTF8 "$run\acceptance.json"
 | `host-report.json` | 宿主版本、重开单位和实体数、DWG 与回读 DXF 的 SHA-256。缺少宿主时 `native_readback` 为 `NOT_TESTED`。 |
 | `acceptance.json` | 原有 `deliver.py` 在独立进程中使用原文、冻结基线和绑定逐项测量。其 `drawing.sha256` 对应宿主报告的 `readback_sha256`。 |
 
+示例用 `--fallback-dxf` 指定缺少宿主时另出备用 DXF。若项目只接受原生 DWG，请移除此参数。仅在订单、计划与基线通过前置核对且尚未开始原生写图时允许备用输出。查看 `fallback.dxf` 和 `fallback-acceptance.json`。即使备用图通过，原生状态仍为 NOT_TESTED，命令仍返回 2。
+
 退出码 0 表示原生回读已完成且登记的基线检查全部通过，1 表示验收发现不符，2 表示流程受阻，3 表示需要复核。工程放行、装配审查和打印版面仍按项目要求评定。
 
 ## 实测圆角、斜槽和投影尺寸
 
-上面的固定指纹样例覆盖三个孔和一个填充。要实际调用新增的圆弧与旋转尺寸工具，沿用前面已安装的 `$py`，从同一仓库运行圆角安装板订单。
+上面的固定指纹样例覆盖三个孔和一个填充。要实际调用新增的圆弧与旋转尺寸工具，沿用前面的 Python 版本，从同一仓库运行圆角安装板订单。
 
 ```powershell
 $job = ".\assets\rounded-mount"
 $out = Join-Path $PWD ("rounded-test-" + [guid]::NewGuid().ToString("N"))
 $plan = Join-Path $out "order.cadplan.json"
-& $py scripts\draw_from_order.py --backend cadplan --source "$job\order.json" --output $plan
+py -3.12 scripts/agent.py plan --source "$job\order.json" --output $plan
 if ($LASTEXITCODE -ne 0) { throw "计划编译失败" }
 foreach ($part in @("baseline", "bindings")) {
-    & $py scripts\prepare_order.py --source "$job\order.json" --document "$job\design.txt" --emit $part --output "$out\$part.json"
+    py -3.12 scripts/agent.py prepare --source "$job\order.json" --document "$job\design.txt" --emit $part --output "$out\$part.json"
     if ($LASTEXITCODE -ne 0) { throw "生成 $part 失败" }
 }
 ```
@@ -73,16 +71,15 @@ foreach ($part in @("baseline", "bindings")) {
 
 ```powershell
 $pin = Read-Host "输入本订单已独立留存的 baseline SHA-256"
-& $py scripts\run_native_dwg.py --execute --source "$job\order.json" --plan $plan --run-dir "$out\native" --document "$job\design.txt" --baseline "$out\baseline.json" '--baseline-sha256' $pin --bindings "$out\bindings.json"
+py -3.12 scripts/agent.py native --execute --fallback-dxf --source "$job\order.json" --plan $plan --run-dir "$out\native" --document "$job\design.txt" --baseline "$out\baseline.json" '--baseline-sha256' $pin --bindings "$out\bindings.json"
 Get-Content -Raw -Encoding UTF8 "$out\native\host-report.json"
 ```
 
 ## Linux 或 macOS 离线复验
 
-从该仓库根目录运行。需要 Python 3.11+、ezdxf 1.4.5 和同级的配套源码。执行计划验证和预演时无需 Windows COM。
+仅验证内置运行代码时只需 Python 3.11+。绘图订单需已有依赖或缓存，未联网的首次安装见[离线方法](agent-runtime.md)。命令不会连接 AutoCAD。
 
 ```sh
-export PYTHONPATH="../best-cad-mcp${PYTHONPATH:+:$PYTHONPATH}"
-python scripts/draw_from_order.py --backend cadplan --source assets/rounded-mount/order.json --output rounded-mount.cadplan.json
-python -m unittest discover -s tests
+python scripts/agent.py check
+python scripts/agent.py --offline plan --source assets/rounded-mount/order.json --output rounded-mount.cadplan.json
 ```

@@ -1,6 +1,30 @@
 # cad-engineering-delivery
 
-一个 Skill 完成参考图复绘、参数订单建图和工程验收。当前版本 **3.6.1**。从 Skill 宿主加载本目录的 SKILL.md。运行统一出图入口使用 Python 3.11+ 和 requirements.txt 中的依赖。
+一个 Skill 完成参考图复绘、参数订单建图和工程验收。当前版本 **3.8.0**。从 Skill 宿主加载本目录的 SKILL.md。运行统一出图入口使用 Python 3.11+ 和 requirements.txt 中的依赖。
+
+## 3.8.0 自动准备依赖
+
+使用 Skill 时由 Agent 运行下列入口。已内置 best-cad-mcp v1.8.0-rc.1 的 CADPlan 和原生适配器所需源码。无需克隆配套仓库。`check` 只使用 Python 标准库启动自检。`plan` 和 `draft` 检查现有依赖，缺少时在独立环境按 SHA-256 安装，支持缓存复用和本地 wheel 目录。
+
+```sh
+python scripts/agent.py check
+python scripts/agent.py plan --source assets/rounded-mount/order.json --output mount.cadplan.json
+python scripts/agent.py draft assets/rounded-mount/order.json mount --pdf A3 2:1
+```
+
+详见[自动准备与实测范围](references/agent-runtime.md)和[原生 DWG](references/native-dwg.md)。本版不修改客户端 MCP 配置。原生 DWG 仍需可连接的 Windows AutoCAD。
+
+## 3.7.0 使用与验收
+
+升级内容包括带圆弧的可编辑外框、线型与线段组、旋转孔阵列、凹多边形净距、扫描图多点校准、标注干涉预警、定比例 PDF 和等厚通孔板 STEP。字段与限制见[精度与交付](references/precision.md)，实测范围见[版本验收](references/acceptance-3.7.md)。
+
+```sh
+python -m pip install -r requirements.txt
+python scripts/draft.py assets/public-drawings/uno.json uno-v1 --pdf A4 2:1 --caption "UNO Rev3e" "Board outline and mounting holes"
+python scripts/draft.py assets/rounded-mount/order.json mount-v1 --freecad --step-thickness 5 --pdf A3 2:1
+```
+
+第二份示例的 5 mm 是演示输入。--freecad 需要 FreeCADCmd，--step-thickness 需要可选的 CadQuery 2.7.0。基础 DXF 和 PDF 沿用 requirements.txt。没有原件时仍能测试公开样本，报告保留摘要未核实的提示。外部样本为选定几何，不作生产放行依据。
 
 ## 3.6.1 发布说明
 

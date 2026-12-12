@@ -33,6 +33,13 @@ class PlanSteps:
         if kind == "CIRCLE":
             args = dict(center_x=attrs.center.x, center_y=attrs.center.y, radius=attrs.radius, layer=layer)
             self.add("draw_circle", args, after=after, capture=True)
+        elif kind == "LINE":
+            args = dict(start_x=attrs.start.x, start_y=attrs.start.y, end_x=attrs.end.x, end_y=attrs.end.y, layer=layer)
+            self.add("draw_line", args, after=after, capture=True)
+        elif kind == "ARC":
+            args = dict(center_x=attrs.center.x, center_y=attrs.center.y, radius=attrs.radius,
+                        start_angle=attrs.start_angle % 360, end_angle=attrs.end_angle % 360, layer=layer)
+            self.add("draw_arc", args, after=after, capture=True)
         elif kind == "LWPOLYLINE":
             vertices = entity.get_points("xyb")
             poly = self.polyline(vertices, entity.closed, layer, after)
@@ -71,6 +78,8 @@ def compile_order(raw):
     insunits = order["units"]
     variables = dict(insunits=insunits, geometry_tolerance=order["geometry_tolerance"],
                      source_sha256=digest(raw), scope=order.get("scope", "declared-features"))
+    if order.get("pending_review"):
+        variables["pending_review"] = order["pending_review"]
     plan = PlanSteps()
     constraints = []
     for row in rows.values():
@@ -83,7 +92,10 @@ def compile_order(raw):
                 variables[key] = name
                 layer = "$" + key
                 entities = grouped.pop(name.casefold())
-                make_layer = plan.add("create_layer", {"name": layer})
+                layer_args = {"name": layer}
+                if rule["kind"] == "line-set":
+                    layer_args["linetype"] = rule["linetype"].upper()
+                make_layer = plan.add("create_layer", layer_args)
                 for entity in entities:
                     plan.entity(entity, layer, make_layer)
             constraints.append(dict(requirement_id=row["id"], locator=row["locator"],
@@ -96,20 +108,16 @@ def compile_order(raw):
 
 
 def validate_plan(plan):
-    try:
-        from src.cad_understanding.plan import dry_run_cad_plan, validate_cad_plan
-    except ImportError as exc:
-        raise ImportError("Install the companion best-cad-mcp checkout or add it to PYTHONPATH") from exc
-    for validate in (validate_cad_plan, dry_run_cad_plan):
-        result = validate(plan)
-        require(result["ok"], f"{validate.__name__}: {result['data'].get('errors', result['message'])}")
-    require(not result["data"]["unresolved_by_step"], "Unresolved CADPlan variables")
+    from companion import validate
+    if not isinstance(plan, dict) or not plan.get("steps"):
+        raise ValueError("A non-empty CADPlan is required")
+    return validate(plan)
 
 
 def write_plan(source, output):
     require(output.suffix.lower() == ".json", "CADPlan output must be a new .json file")
     plan = compile_order(source.read_bytes())
-    validate_plan(plan)
+    runtime = validate_plan(plan)
     output.parent.mkdir(parents=True, exist_ok=True)
     publish(output, plan)
-    print(f"CADPlan validated and dry-run: {len(plan['steps'])} steps. AutoCAD: NOT_TESTED.")
+    print(f"best-cad-mcp {runtime['version']} self-test PASS. CADPlan validated and dry-run: {len(plan['steps'])} steps. AutoCAD: NOT_TESTED.")

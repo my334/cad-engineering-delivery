@@ -9,6 +9,9 @@ import ezdxf
 from ezdxf import zoom
 from deliver import require, structured_order, complete_structure
 from plate_clearance import check_design
+from metrology import SHAPES, precision_audit
+from primitives import draw_primitive, grid_pattern
+from path_outline import check_path
 from curved_profiles import CURVES, draw_curve, pitch_pattern, feature_frame
 from engineering_features import RULES
 from features import number
@@ -30,7 +33,7 @@ def build_drawing(order, rows):
                 "Unresolved source requirement " + row["id"])
         for c in row["checks"]:
             kind = c["kind"]
-            require(kind in CURVES + ("feature-size", "cut-clearance", "bolt-circle", "circle-pattern", "hatch-boundary", "polyline-outline", "linear-size", "diameter-size"),
+            require(kind in SHAPES | {"feature-size", "cut-clearance", "hatch-boundary", "linear-size", "diameter-size"},
                     "Unsupported drafting recipe: " + kind)
             allowed = RULES[kind][1] | {"id", "kind"}
             require(set(c) == allowed, "Missing or extra drawing fields")
@@ -42,8 +45,14 @@ def build_drawing(order, rows):
                 and name not in doc.layers,
                 "Recipe needs a unique dedicated layer")
             doc.layers.new(name)
-            if kind in ("circle-pattern", "bolt-circle"):
-                if kind == "bolt-circle":
+            if kind in ("line-set", "circular-arc"):
+                draw_primitive(m, c, tol)
+            elif kind == "path-outline":
+                m.add_lwpolyline(check_path(c["vertices"], tol), format="xyb", close=True, dxfattribs={"layer":name})
+            elif kind in ("circle-pattern", "bolt-circle", "hole-grid"):
+                if kind == "hole-grid":
+                    centers, diameter = grid_pattern(c, tol)
+                elif kind == "bolt-circle":
                     centers, diameter = pitch_pattern(c, order["geometry_tolerance"])
                 else:
                     centers, diameter = c["centers"], number(c["diameter"], "diameter")
@@ -77,7 +86,8 @@ def build_drawing(order, rows):
     return doc
 
 
-def check_drawing(doc, order, rows, measurements=None):
+def check_drawing(doc, order, rows, measurements=None, precision=None):
+    require(doc.units == order["units"], "Saved DXF has wrong units")
     requested = [c for row in rows.values() for c in row["checks"]]
     report = check(doc, {"checks": requested, "tolerance": order["geometry_tolerance"]})
     if measurements is not None:
@@ -88,6 +98,12 @@ def check_drawing(doc, order, rows, measurements=None):
                                          **readings[rule["id"]]))
     for result in report["checks"]:
         require(result["status"] == "PASS", str(result))
+    result = precision_audit(doc, requested, order["geometry_tolerance"])
+    if precision is not None:
+        precision.update(result)
+    if result["status"] == "FAIL":
+        errors = [g for g in result["groups"] if not g["passed"]]
+        raise ValueError(f"Nominal geometry outside numerical target: {errors[0]}")
     if order.get("scope") == "complete-modelspace":
         from verify import verify
         structural = complete_structure(order, rows, {"insunits": order["units"],
@@ -96,20 +112,20 @@ def check_drawing(doc, order, rows, measurements=None):
             require(result["status"] == "PASS", str(result))
 
 
-def generate(source, output, *, measurements=None):
+def generate(source, output, *, measurements=None, precision=None, order_bytes=None):
     require(output.suffix.lower() == ".dxf", "DXF output requires the .dxf extension")
-    order, rows = structured_order(source.read_bytes())
+    order, rows = structured_order(source.read_bytes() if order_bytes is None else order_bytes)
     doc = build_drawing(order, rows)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         stage = Path(tmp) / "candidate.dxf"
         doc.saveas(stage)
-        check_drawing(ezdxf.readfile(stage), order, rows, measurements)
+        check_drawing(ezdxf.readfile(stage), order, rows, measurements, precision)
         os.link(stage, output)
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     ap.add_argument("--source", required=True, type=Path)
     ap.add_argument("--output", required=True, type=Path)
     ap.add_argument("--backend", choices=("ezdxf", "cadplan"), default="ezdxf")

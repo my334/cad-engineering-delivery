@@ -43,8 +43,10 @@ def measure(model, rule):
 
 
 def evaluate(doc, spec, rows):
-    if spec["format"] != "reference-dxf-spec-1" or spec["units"] != "mm" or doc.units != 4:
-        raise ValueError("Expected reference-dxf-spec-1 and millimetres in spec and DXF")
+    codes = {"mm":4, "cm":5, "m":6, "in":1, "ft":2}
+    unit = spec["units"]
+    if spec["format"] != "reference-dxf-spec-1" or codes.get(unit) != doc.units:
+        raise ValueError("Expected reference-dxf-spec-1 and matching mm, cm, m, in or ft units")
     if not spec["requirements"]:
         raise ValueError("Empty requirements")
     ids = set()
@@ -74,19 +76,20 @@ def evaluate(doc, spec, rows):
             row.update(passed=status == "PASS", status=status, detail=detail,
                        expected_pattern=rule["pattern"], message=f"{rule['label']}：{status}")
             continue
-        if rule["kind"] == "visible_edge":
+        if rule["kind"] in ("visible_edge", "absent_edge"):
             tol = number(rule["tolerance"], "tolerance")
             status, detail = view_edge(doc, {"origin": [0, 0], "x_axis": [1, 0], "layers": [rule["layer"]],
-                                             "a": rule["a"], "b": rule["b"]}, tol)
+                                             "a": rule["a"], "b": rule["b"],
+                                             "presence": "absent" if rule["kind"] == "absent_edge" else "required"}, tol)
             row.update(passed=status == "PASS", status=status, detail=detail, tolerance=tol,
-                       expected_endpoints=[rule["a"], rule["b"]], unit="mm",
+                       expected_endpoints=[rule["a"], rule["b"]], unit=unit,
                        message=f"{rule['label']}：{status}")
             continue
         target = number(rule["expected"], "expected")
         tol = number(rule["tolerance"], "tolerance")
         if tol < 0:
             raise ValueError("Tolerance must be nonnegative")
-        row.update(expected=target, tolerance=tol, unit="mm")
+        row.update(expected=target, tolerance=tol, unit=unit)
         try:
             actual = number(measure(doc.modelspace(), rule), "actual")
         except ValueError as exc:
@@ -95,8 +98,8 @@ def evaluate(doc, spec, rows):
         delta = actual - target
         slack = 4 * max(math.ulp(actual), math.ulp(target))
         row.update(actual=actual, deviation=delta, passed=abs(delta) <= tol + slack)
-        row["message"] = (f"{rule['label']}实测 {actual:g} mm，期望 {target:g} mm，"
-                          f"偏移 {delta:+g} mm")
+        row["message"] = (f"{rule['label']}实测 {actual:g} {unit}，期望 {target:g} {unit}，"
+                          f"偏移 {delta:+g} {unit}")
     failed = [r["message"] for r in rows if not r["passed"]]
     if failed:
         raise ValueError("\n".join(failed))

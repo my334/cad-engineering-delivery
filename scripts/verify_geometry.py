@@ -7,7 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 import ezdxf
 from geometry import segment_check, circle_tangent_to_segment
-from features import dimension, shared_span, view_edge, selected
+from features import dimension, shared_span, view_edge, selected, visible, point
 from run import read_config, snapshot
 from block_circles import placed_circles
 from engineering_features import RULES
@@ -26,8 +26,8 @@ def check(doc, job):
            for i in ids) or len(set(ids)) != len(ids):
         raise ValueError('invalid or duplicate check ID')
     line_modes = ('continuous', 'single', 'opening')
-    hole_modes = ('circle-pattern', 'bolt-circle')
-    group_modes = hole_modes + ('cut-clearance', 'feature-size', 'rounded-rectangle', 'straight-slot', 'hatch-boundary', 'polyline-outline', 'linear-size', 'diameter-size')
+    hole_modes = ('circle-pattern', 'bolt-circle', 'hole-grid')
+    group_modes = hole_modes + ('circular-arc', 'line-set', 'path-outline', 'cut-clearance', 'feature-size', 'rounded-rectangle', 'straight-slot', 'hatch-boundary', 'polyline-outline', 'linear-size', 'diameter-size')
     kinds = {c['kind'] for c in job['checks'] if isinstance(c.get('kind'), str)}
     by_layer = defaultdict(list)
     inserts = []
@@ -36,7 +36,7 @@ def check(doc, job):
             by_layer[entity.dxf.layer.casefold()].append(entity)
             if entity.dxftype() == 'INSERT':
                 inserts.append(entity)
-    indirect = inserted_layers(doc, inserts) if kinds.intersection(set(group_modes) - set(hole_modes)) else {}
+    indirect = inserted_layers(doc, inserts) if kinds.intersection(set(group_modes + line_modes) - set(hole_modes)) else {}
     targets = {c["layer"].casefold() for c in job["checks"] if c.get("kind") in hole_modes
                and isinstance(c.get("layer"), str)}
     placed = placed_circles(doc, inserts, targets, t) if inserts and targets else ({},{})
@@ -59,13 +59,20 @@ def check(doc, job):
             entities = by_layer.get(c['layer'].casefold(), ())
             if not entities or any(e.dxftype() != 'LINE' for e in entities):
                 return dict(status='NOT_TESTED', reason='Requires a dedicated native LINE layer')
-            detail = segment_check(entities, c['a'], c['b'], t, kind)
+            layer = c['layer'].casefold()
+            if indirect.get(layer) or indirect.get(None):
+                return dict(status='NOT_TESTED', reason='Dedicated LINE layer has unmeasured block geometry')
+            if any(not visible(doc, e) for e in entities):
+                return dict(status='FAIL', reason='Hidden geometry on dedicated LINE layer')
+            detail = segment_check(entities, point(c['a']), point(c['b']), t, kind)
         elif kind == 'tangent':
             arc = selected(doc, c['arc_handle'], 'ARC')
             line = selected(doc, c['line_handle'], 'LINE')
             if arc is None or line is None:
                 return dict(status='NOT_TESTED', reason='Expected modelspace ARC/LINE')
-            detail = circle_tangent_to_segment(arc, line, c['endpoint'], t, c['angular_tolerance_deg'])
+            if not visible(doc, arc) or not visible(doc, line):
+                return dict(status='FAIL', reason='Hidden tangent feature')
+            detail = circle_tangent_to_segment(arc, line, point(c['endpoint']), t, c['angular_tolerance_deg'])
         else:
             return dict(status='NOT_TESTED', reason='Unsupported check')
         return dict(status='PASS' if detail['pass'] else 'FAIL', detail=detail)

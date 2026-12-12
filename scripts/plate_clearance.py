@@ -1,12 +1,13 @@
-"""Minimum material between round cuts and a rounded profile, in drawing units."""
+"""Minimum material between round cuts and a rounded or polygonal profile, in drawing units."""
 from dataclasses import dataclass
 import math
 
-from ezdxf.math import Vec2, Vec3
+from ezdxf.math import Vec2, Vec3, is_point_in_polygon_2d
 from curved_profiles import curve_measure, pitch_pattern, rectangle_values, slot_values
 from features import number, visible
 from layer_geometry import isolated_layer
-from planar_drawing import xy_point
+from planar_drawing import xy_point, simple_profile, outline
+from primitives import grid_pattern
 
 
 @dataclass(frozen=True)
@@ -48,7 +49,18 @@ def gap(first, second):
     return distance - first.radius - second.radius
 
 
-def evaluate(rectangle, cuts, rule, tol):
+def boundary_gap(rectangle, cuts, rule, tol):
+    if isinstance(rectangle, list):
+        # Test the complete capsule spine, including a slot spanning a concave notch.
+        edges = [Cut(f"{rule['boundary_layer']}[{i}]", p, q, 0)
+                 for i,(p,q) in enumerate(zip(rectangle, rectangle[1:]+rectangle[:1]))]
+        def separation(cut):
+            distance, name = min((gap(cut,edge), edge.name) for edge in edges)
+            if any(is_point_in_polygon_2d(p,rectangle,abs_tol=tol) != 1 for p in (cut.a,cut.b)):
+                distance = -abs(distance + cut.radius) - cut.radius
+            return distance, (name,cut.name)
+        return min(map(separation,cuts))
+
     origin, width, height, radius = rectangle
     center = origin + Vec2(width / 2, height / 2)
 
@@ -59,8 +71,12 @@ def evaluate(rectangle, cuts, rule, tol):
 
     # The rounded rectangle and its inward offsets are convex: the minimum for
     # a straight capsule spine is attained at an endpoint.
-    best, pair = min((min(inward_distance(c.a), inward_distance(c.b))-c.radius,
-                      (rule["boundary_layer"], c.name)) for c in cuts)
+    return min((min(inward_distance(c.a), inward_distance(c.b))-c.radius,
+                (rule["boundary_layer"], c.name)) for c in cuts)
+
+
+def evaluate(rectangle, cuts, rule, tol):
+    best, pair = boundary_gap(rectangle,cuts,rule,tol)
     boxes = sorted(((min(c.a.x,c.b.x)-c.radius, max(c.a.x,c.b.x)+c.radius, i)
                     for i,c in enumerate(cuts)))
     active = []
@@ -84,8 +100,12 @@ def check_design(rules, tol):
             continue
         outside, names = references(rule,tol)
         outer = by_layer.get(outside, {})
-        if outer.get("kind") != "rounded-rectangle":
-            raise ValueError("cut-clearance needs a declared rounded-rectangle boundary")
+        if outer.get("kind") == "rounded-rectangle":
+            boundary = rectangle_values(outer,tol)
+        elif outer.get("kind") == "polyline-outline":
+            boundary = simple_profile(outer["vertices"],tol)
+        else:
+            raise ValueError("cut-clearance needs a rounded-rectangle or polyline-outline boundary")
         cuts = []
         for key in names:
             r = by_layer.get(key, {})
@@ -93,8 +113,10 @@ def check_design(rules, tol):
                 center, length, width, axis = slot_values(r,tol)
                 half = axis * ((length-width)/2)
                 cuts.append(Cut(key, center-half, center+half, width/2))
-            elif r.get("kind") in ("circle-pattern","bolt-circle"):
-                if r["kind"] == "bolt-circle":
+            elif r.get("kind") in ("circle-pattern","bolt-circle","hole-grid"):
+                if r["kind"] == "hole-grid":
+                    centers, diameter = grid_pattern(r,tol)
+                elif r["kind"] == "bolt-circle":
                     centers, diameter = pitch_pattern(r,tol)
                 else:
                     centers, diameter = list(map(xy_point,r["centers"])), number(r["diameter"],"diameter")
@@ -103,7 +125,7 @@ def check_design(rules, tol):
                 cuts.extend(Cut(f"{key}[{i}]",p,p,diameter/2) for i,p in enumerate(centers))
             else:
                 raise ValueError("Unknown or unsupported cut layer: " + key)
-        state, detail = evaluate(rectangle_values(outer,tol), cuts,rule,tol)
+        state, detail = evaluate(boundary, cuts,rule,tol)
         if state != "PASS":
             raise ValueError(f"{rule['id']}: {detail}")
 
@@ -121,12 +143,18 @@ def measure_clearance(doc, rule, tol, *, by_layer, indirect):
     poly = shapes[0]
     pts = poly.get_points("xy")
     arcs = [e for e in poly.virtual_entities() if e.dxftype() == "ARC"]
-    if len(arcs) != 4 or not pts:
-        return "NOT_TESTED", {"reason":"Expected a four-fillet exterior"}
-    x,y = zip(*[(float(x), float(y)) for x,y in pts])
-    exterior = dict(kind="rounded-rectangle", layer=outer, origin=[min(x),min(y)],
-                    width=max(x)-min(x), height=max(y)-min(y), radius=arcs[0].dxf.radius)
-    state, detail = curve_measure(doc,exterior,tol,by_layer=by_layer,indirect=indirect)
+    if not arcs:
+        vertices = [list(map(float,p)) for p in pts]
+        boundary = simple_profile(vertices,tol)
+        state, detail = outline(doc,dict(layer=outer,vertices=vertices),tol,by_layer=by_layer,indirect=indirect)
+    elif len(arcs)==4:
+        x,y = zip(*[(float(x), float(y)) for x,y in pts])
+        exterior = dict(kind="rounded-rectangle", layer=outer, origin=[min(x),min(y)],
+                        width=max(x)-min(x), height=max(y)-min(y), radius=arcs[0].dxf.radius)
+        boundary = rectangle_values(exterior,tol)
+        state, detail = curve_measure(doc,exterior,tol,by_layer=by_layer,indirect=indirect)
+    else:
+        return "NOT_TESTED", {"reason":"Expected a straight or four-fillet exterior"}
     if state != "PASS":
         return state,detail
     cuts = []
@@ -157,4 +185,4 @@ def measure_clearance(doc, rule, tol, *, by_layer, indirect):
                 cuts.append(Cut(f"{key}#{e.dxf.handle}",a,b,r))
             else:
                 return "NOT_TESTED", {"reason":"Unsupported cut geometry", "layer":key}
-    return evaluate(rectangle_values(exterior,tol),cuts,rule,tol)
+    return evaluate(boundary,cuts,rule,tol)

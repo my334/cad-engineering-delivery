@@ -1,0 +1,250 @@
+{
+  "format": "cad-order-1",
+  "units": 4,
+  "geometry_tolerance": 0.001,
+  "scope": "complete-modelspace",
+  "requirements": [
+    {
+      "id": "FACE",
+      "statement": "电机侧三条外边及板厚投影线，20.8 和 37.6 mm",
+      "locator": "Pololu 1084 · 2014-05-30 · 右下视图",
+      "checks": [
+        {
+          "id": "C-FACE",
+          "kind": "line-set",
+          "layer": "FACE",
+          "segments": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                20.8,
+                0
+              ]
+            ],
+            [
+              [
+                0,
+                0
+              ],
+              [
+                0,
+                37.6
+              ]
+            ],
+            [
+              [
+                0,
+                37.6
+              ],
+              [
+                20.8,
+                37.6
+              ]
+            ],
+            [
+              [
+                2,
+                0
+              ],
+              [
+                2,
+                37.6
+              ]
+            ]
+          ],
+          "linetype": "CONTINUOUS"
+        }
+      ]
+    },
+    {
+      "id": "CAP",
+      "statement": "外端为右半圆，半径由 37.6/2 推导",
+      "locator": "Pololu 1084 · 2014-05-30 · 右下视图",
+      "checks": [
+        {
+          "id": "C-CAP",
+          "kind": "circular-arc",
+          "layer": "CAP",
+          "center": [
+            20.8,
+            18.8
+          ],
+          "radius": 18.8,
+          "start_deg": 270,
+          "sweep_deg": 180
+        }
+      ]
+    },
+    {
+      "id": "PCD",
+      "statement": "6 × Ø3.3，PCD 31，以上方孔为首孔，按图等分",
+      "locator": "Pololu 1084 · 2014-05-30 · 右下视图",
+      "checks": [
+        {
+          "id": "C-PCD",
+          "kind": "bolt-circle",
+          "layer": "PCD",
+          "center": [
+            20.8,
+            18.8
+          ],
+          "count": 6,
+          "pitch_diameter": 31,
+          "hole_diameter": 3.3,
+          "start_deg": 90
+        }
+      ]
+    },
+    {
+      "id": "SLOT",
+      "statement": "水平槽圆心距 14，宽 13.2，端到端 27.2",
+      "locator": "Pololu 1084 · 2014-05-30 · 右下视图",
+      "checks": [
+        {
+          "id": "C-SLOT",
+          "kind": "straight-slot",
+          "layer": "SLOT",
+          "center": [
+            20.8,
+            18.8
+          ],
+          "length": 27.2,
+          "width": 13.2,
+          "angle_deg": 0
+        }
+      ]
+    },
+    {
+      "id": "GRID",
+      "statement": "两排共 14 个 Ø3.2，孔距 6.4 × 31.2。左右端距与总长不闭合，未绘底板外框。",
+      "locator": "Pololu 1084 · 2014-05-30 · 左下视图 / 仅孔组，以第一列下孔中心为局部基准，图上平移 (+58,+3.2)",
+      "checks": [
+        {
+          "id": "C-GRID",
+          "kind": "hole-grid",
+          "layer": "GRID",
+          "origin": [
+            58,
+            3.2
+          ],
+          "columns": 7,
+          "rows": 2,
+          "pitch_x": 6.4,
+          "pitch_y": 31.2,
+          "angle_deg": 0,
+          "diameter": 3.2
+        }
+      ]
+    },
+    {
+      "id": "H",
+      "statement": "投影尺寸 37.6 mm",
+      "locator": "Pololu 1084 · 2014-05-30 · 右下视图",
+      "checks": [
+        {
+          "id": "C-H",
+          "kind": "linear-size",
+          "layer": "H",
+          "anchors": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              37.6
+            ]
+          ],
+          "axis": "Y",
+          "measurement": 37.6,
+          "line_position": -7
+        }
+      ]
+    },
+    {
+      "id": "CENTER_X",
+      "statement": "投影尺寸 20.8 mm",
+      "locator": "Pololu 1084 · 2014-05-30 · 右下视图",
+      "checks": [
+        {
+          "id": "C-CENTER_X",
+          "kind": "linear-size",
+          "layer": "CENTER_X",
+          "anchors": [
+            [
+              0,
+              0
+            ],
+            [
+              20.8,
+              3.3
+            ]
+          ],
+          "axis": "X",
+          "measurement": 20.8,
+          "line_position": -7
+        }
+      ]
+    },
+    {
+      "id": "SPAN",
+      "statement": "投影尺寸 31.2 mm",
+      "locator": "Pololu 1084 · 2014-05-30 · 左下视图 / 仅孔组，以第一列下孔中心为局部基准，图上平移 (+58,+3.2)",
+      "checks": [
+        {
+          "id": "C-SPAN",
+          "kind": "linear-size",
+          "layer": "SPAN",
+          "anchors": [
+            [
+              96.4,
+              3.2
+            ],
+            [
+              96.4,
+              34.4
+            ]
+          ],
+          "axis": "Y",
+          "measurement": 31.2,
+          "line_position": 104
+        }
+      ]
+    },
+    {
+      "id": "PITCH",
+      "statement": "投影尺寸 6.4 mm",
+      "locator": "Pololu 1084 · 2014-05-30 · 左下视图 / 仅孔组，以第一列下孔中心为局部基准，图上平移 (+58,+3.2)",
+      "checks": [
+        {
+          "id": "C-PITCH",
+          "kind": "linear-size",
+          "layer": "PITCH",
+          "anchors": [
+            [
+              90,
+              34.4
+            ],
+            [
+              96.4,
+              34.4
+            ]
+          ],
+          "axis": "X",
+          "measurement": 6.4,
+          "line_position": 42
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "locator": "https://www.pololu.com/file/0J764/1084-bracket-dimensions.pdf",
+    "declared_sha256": "fc2a67894162e4a1145b30d939646f7956be9f76b6c43641b401fe5e4008057e"
+  },
+  "pending_review": [
+    "左下视图尺寸链为 8.4 + 6 × 6.4 + 4.7 = 51.5 mm，与侧视图 49.2 + 2 = 51.2 mm 相差 0.3 mm。仅绘局部孔组，不据此确定底板轮廓。"
+  ]
+}

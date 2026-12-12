@@ -47,10 +47,15 @@ for obj in doc.Objects:
         continue
     for edge in obj.Shape.Edges:
         c = edge.Curve
-        row = {"kind": c.TypeId}
+        row = {"kind": "line" if isinstance(c, Part.Line) else c.TypeId}
+        u, v = edge.FirstParameter, edge.LastParameter
+        start, middle, end = [edge.valueAt(t) for t in (u,(u+v)/2,v)]
+        row.update(a=[start.x,start.y], b=[end.x,end.y], mid=[middle.x,middle.y],
+                   z_error=max(abs(p.z) for p in (start,middle,end)))
         if isinstance(c, Part.Circle):
             row.update(kind="circle" if edge.isClosed() else "arc",
-                       center=[c.Center.x, c.Center.y], radius=c.Radius)
+                       center=[c.Center.x, c.Center.y], radius=c.Radius,
+                       sweep=(v-u)*180/3.141592653589793)
         box = edge.BoundBox
         row["bounds"] = [box.XMin, box.YMin, box.XMax, box.YMax]
         curves.append(row)
@@ -63,6 +68,23 @@ Path(os.environ["RC2_READINGS"]).write_text(json.dumps(result))
         if p.returncode or not target.exists():
             raise ValueError("FreeCAD import failed: " + (p.stderr or p.stdout)[-1200:])
         return json.loads(target.read_bytes())
+
+
+def confirm_geometry(drawing, order):
+    from metrology import SHAPES, nominal, compare_edges
+    rules = [c for row in order["requirements"] for c in row["checks"]]
+    if order["units"] != 4 or any(c["kind"] == "hatch-boundary" for c in rules):
+        raise ValueError("FreeCAD comparison requires an order in mm without fills")
+    command = probe()["commands"]["FreeCADCmd"]
+    if not command:
+        raise ValueError("FreeCAD console missing")
+    expected = [e for c in rules if c["kind"] in SHAPES for e in nominal(c)]
+    data = read_freecad_edges(command,drawing)
+    evidence = compare_edges(expected,data["edges"],order["geometry_tolerance"]/1000)
+    evidence.update(status="PASS" if evidence["passed"] else "FAIL", freecad_version=data["version"],
+                    scope="all imported model edges, mm; excludes layers and dimension graphics",
+                    readings=data["edges"])
+    return evidence
 
 
 def smoke(command):

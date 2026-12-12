@@ -11,7 +11,7 @@ import sys
 import tempfile
 import time
 
-VERSION = '3.6.1'
+VERSION = '3.8.0'
 STRUCTURE_FIELDS = {
     'geometry_tolerance', 'insunits', 'required_layers', 'editable_layers',
     'layer_rules', 'bylayer_layers', 'modelspace_inventory', 'plottable_layers'
@@ -34,6 +34,8 @@ def decode_json(raw):
         value = float(token)
         if not math.isfinite(value):
             finite(token)
+        if value == 0 and any(c in '123456789' for c in token.lower().split('e')[0]):
+            raise ValueError('JSON number underflows to zero: ' + token)
         return value
 
     return json.loads(raw, object_pairs_hook=unique, parse_constant=finite,

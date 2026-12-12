@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 import ezdxf
 
-from deliver import load_contract, require, same_json
+from deliver import load_contract, require, same_json, verification_report
 from order_cadplan import compile_order, validate_plan
 from run import publish, read_config
 
@@ -30,17 +30,29 @@ def owned_document(document):
         document.Close(False)
 
 
+class HostUnavailable(RuntimeError):
+    """Only before any native document is created or modified."""
+
+
 def host_roundtrip(plan, directory, template, report):
+    if os.getenv("CAD_SKILL_NO_COM") == "1":
+        raise HostUnavailable("Windows COM environment unavailable")
     if sys.platform != "win32":
-        raise RuntimeError("Native DWG execution requires Windows AutoCAD")
-    import pythoncom
-    from win32com.client import VARIANT
-    from src.cad_controller import bound_drawing, get_controller
-    from src.cad_understanding.plan import execute_cad_plan
+        raise HostUnavailable("Native DWG execution requires Windows AutoCAD")
+    from companion import load_dsl
+    execute_cad_plan = load_dsl().execute_cad_plan
+    try:
+        import pythoncom
+        from win32com.client import VARIANT
+        from src.cad_controller import bound_drawing, get_controller
+        from src.cad_tools import utility_tools  # Preflight packaging before touching a document.
+    except ImportError as exc:
+        raise HostUnavailable(f"Windows COM dependency missing: {exc}") from exc
 
     os.environ["CAD_MCP_WORKSPACE_ROOT"] = str(directory)
     ctrl = get_controller()
-    require(ctrl.connect(), "Cannot connect to running AutoCAD")
+    if not ctrl.connect():
+        raise HostUnavailable("Cannot connect to running AutoCAD")
     app = ctrl.acad
     report["native_readback"] = "IN_PROGRESS"
     report["autocad_version"] = str(app.Version)
@@ -115,11 +127,29 @@ def run(args, directory, report):
     raw = args.source.read_bytes()
     plan, report["plan_sha256"] = read_config(args.plan)
     require(same_json(plan, compile_order(raw)), "Reviewed plan differs from the source order or compiler")
-    validate_plan(plan)
+    report["companion"] = validate_plan(plan)
     report["plan_validation"] = "VALIDATED_AND_DRY_RUN"
     load_contract(args, report)
+    require(not report.get("pending_review"), "Resolve order review notes before native execution")
     require(report["source_sha256"] == plan["variables"]["source_sha256"], "Order changed during intake")
-    host_roundtrip(plan, directory, args.template, report)
+    try:
+        host_roundtrip(plan, directory, args.template, report)
+    except HostUnavailable as exc:
+        if getattr(args, "fallback_dxf", False) and report["native_readback"] == "NOT_TESTED":
+            from draw_from_order import generate
+            drawing = directory / "fallback.dxf"
+            generate(args.source, drawing, order_bytes=raw)
+            review = verification_report(argparse.Namespace(**vars(args), drawing=drawing))
+            if review["status"] == "BASELINE_CHECKS_PASSED":
+                require(all(review.get(k) == report[k] for k in
+                            ("source_sha256", "bindings_sha256", "baseline_sha256"))
+                        and review["drawing"]["sha256"] == file_hash(drawing),
+                        "Fallback verification evidence changed")
+            publish(directory / "fallback-acceptance.json", review)
+            report["fallback_dxf"] = dict(file=drawing.name, sha256=file_hash(drawing),
+                                          acceptance=review["status"], reason=str(exc))
+            print(f"DXF only: {drawing} ({review['status']}). Native DWG remains NOT_TESTED.")
+        raise
     return independent_acceptance(args, directory, report)
 
 
@@ -131,6 +161,7 @@ def main():
     parser.add_argument("--document", type=Path)
     parser.add_argument("--template", type=Path, help="Blank AutoCAD drawing template")
     parser.add_argument("--timeout", type=float, default=20, help="Independent DXF verification timeout")
+    parser.add_argument("--fallback-dxf", action="store_true", help="On missing host, check a separate DXF and keep exit code 2")
     parser.add_argument("--execute", action="store_true", required=True, help="Create a native drawing")
     args = parser.parse_args()
     directory = args.run_dir.resolve()

@@ -17,10 +17,9 @@ from deliver import digest
 from order_cadplan import compile_order, validate_plan
 from run_native_dwg import independent_acceptance, run
 
-try:
-    from src.cad_understanding import plan as dsl
-except ImportError:
-    dsl = None
+from companion import load_dsl
+
+dsl = load_dsl()
 
 
 def sample(name):
@@ -103,7 +102,6 @@ class OrderCompiler(unittest.TestCase):
         self.assertAlmostEqual(a["text_x"], 89)
 
 
-@unittest.skipUnless(dsl, "Optional companion best-cad-mcp required")
 class CompanionIntegration(unittest.TestCase):
     def test_real_validator_and_dry_run(self):
         for name in ("engineering-example", "notched-profile", "rounded-mount"):

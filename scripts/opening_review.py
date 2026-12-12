@@ -7,6 +7,7 @@ import math
 from PIL import Image
 
 from block_circles import placed_circles
+from calibration import calibrate, unproject
 from features import visible
 from run import read_config
 from service_job import number
@@ -33,10 +34,11 @@ def read_register(path, pin, image):
     register, digest = read_config(path)
     if digest != pin.lower():
         raise ValueError("Opening register SHA-256 mismatch")
-    fields(register, "format image_sha256 sheet units origin units_per_pixel tolerance_px layers openings pending_review",
-           "opening register")
-    if register["format"] != "opening-register-1":
+    fields_common = "format image_sha256 sheet units tolerance_px layers openings pending_review "
+    if not isinstance(register,dict) or register.get("format") not in ("opening-register-1","opening-register-2"):
         raise ValueError("Unsupported opening register format")
+    calibrated = register["format"] == "opening-register-2"
+    fields(register,fields_common+("controls limit_px" if calibrated else "origin units_per_pixel"),"opening register")
     with image.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != register["image_sha256"]:
             raise ValueError("Opening source image SHA-256 mismatch")
@@ -47,6 +49,14 @@ def read_register(path, pin, image):
             size = source.size
             source.verify()
     label(register["sheet"], "sheet locator")
+    if calibrated:
+        registration = calibrate(register["controls"],register["limit_px"])
+        for row in registration["controls"]:
+            x,y = row["pixel"]
+            if not (0<=x<size[0] and 0<=y<size[1]):
+                raise ValueError("Calibration control outside image")
+        register.update(calibration=registration, origin=registration["origin"],
+                        units_per_pixel=registration["units_per_pixel"])
     pair(register["origin"], "origin")
     if type(register["units"]) != int or not 0 <= register["units"] <= 24:
         raise ValueError("units must be a DXF $INSUNITS code")
@@ -146,6 +156,8 @@ def review(doc, register):
     evidence = {"sheet": register["sheet"], "image_sha256": register["image_sha256"],
                 "tolerance_px": register["tolerance_px"], "origin": [ox, oy], "units_per_pixel": scale,
                 "units": doc.units, "pending_review": register["pending_review"], "categories": {}}
+    if "calibration" in register:
+        evidence["calibration"] = register["calibration"]
     failed = False
     uncertain = bool(register["pending_review"])
     for kind, layer in layers.items():
@@ -153,7 +165,8 @@ def review(doc, register):
         expected = [item for item in register["openings"] if item["kind"] == kind]
         for marker in actual:
             x, y = marker["center"]
-            marker["pixel"] = [(x-ox)/scale, (oy-y)/scale]
+            marker["pixel"] = (unproject(register["calibration"],[x,y]) if "calibration" in register
+                               else [(x-ox)/scale, (oy-y)/scale])
             if not all(map(math.isfinite, marker["pixel"])):
                 raise ValueError("Opening registration produces non-finite image coordinates")
         unknown = sorted(unsupported[layer.casefold()] | unsupported[None])
